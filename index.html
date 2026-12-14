@@ -104,6 +104,9 @@ nav button.on{color:var(--ink);box-shadow:inset 0 4px 0 var(--ocr)}
 .empty{padding:18px;text-align:center;color:var(--soft);border:2px dashed var(--line);border-radius:14px}
 .res a,.res button{text-decoration:none}
 .hidden{display:none}
+.nube{font-size:13px;font-weight:800;white-space:nowrap;padding:4px 10px;border-radius:999px;color:var(--soft)}.nube:empty{display:none}.nube.ok{color:var(--ok)}.nube.error{color:var(--bad)}.nube.sinsenal{color:var(--ocr)}
+@media(max-width:420px){.nube{max-width:120px;overflow:hidden;text-overflow:ellipsis}.top .ib span{display:none}}
+.login{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}.login form{width:100%;max-width:420px}.login h1{margin-bottom:6px}
 .bar{height:10px;border-radius:99px;background:var(--card2);margin:8px 0 4px;overflow:hidden}.bar span{display:block;height:100%;background:var(--oli)}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:40;background:var(--oli);color:#fff;font-weight:800;padding:12px 22px;border-radius:999px;box-shadow:0 4px 18px rgba(0,0,0,.4)}
 .upd{position:fixed;left:12px;right:12px;top:10px;z-index:45;min-height:48px;border:0;border-radius:12px;background:var(--ocr);color:#fff;font-weight:800;font-size:16px}
@@ -127,6 +130,7 @@ main{grid-column:2;padding:22px 28px 40px}
   <header class="top">
     <button class="ib hidden" id="back" aria-label="Atrás"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M15 5l-7 7 7 7"/></svg></button>
     <div class="t" id="ttl">Inicio</div>
+    <span id="nube" class="nube"></span>
     <button class="ib" id="sol" aria-label="Modo sol"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></svg><span>Modo sol</span></button>
   </header>
   <main id="main"></main>
@@ -153,10 +157,11 @@ const calf=`<svg viewBox="0 0 160 120" preserveAspectRatio="xMidYMid slice"><rec
 const vacio=()=>({fincas:[{id:'f1',nombre:'Finca 1'},{id:'f2',nombre:'Finca 2'}],productos:[],hatos:[],animales:[],aplicaciones:[],gastos:[],traslados:[],ventas:[],sol:false,respaldo:''});
 const idb=new Promise((res,rej)=>{const r=indexedDB.open('ganaderia',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 const idbDel=k=>idb.then(db=>new Promise((res,rej)=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').delete(k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)}));
+const save=()=>{guardarLocal();if(typeof subir==='function')subir()};
 const idbGet=k=>idb.then(db=>new Promise((res,rej)=>{const q=db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}));
 const idbSet=(k,v)=>idb.then(db=>new Promise((res,rej)=>{let t;try{t=db.transaction('kv','readwrite',{durability:'strict'})}catch(_){t=db.transaction('kv','readwrite')}t.objectStore('kv').put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)}));
 let D=null,saving=Promise.resolve(),persistente=false,bloqueado=false;
-const save=()=>{if(bloqueado)return;saving=saving.then(()=>idbSet('datos',D)).then(()=>{if(D.animales.length||D.hatos.length)return idbSet('copia',D)}).catch(()=>alertSheet('No se pudo guardar el último cambio. Revisá que el teléfono tenga espacio libre y volvé a intentarlo.'))};
+const guardarLocal=()=>{if(bloqueado)return;saving=saving.then(()=>idbSet('datos',D)).then(()=>{if(D.animales.length||D.hatos.length)return idbSet('copia',D)}).catch(()=>alertSheet('No se pudo guardar el último cambio. Revisá que el teléfono tenga espacio libre y volvé a intentarlo.'))};
 
 const finca=id=>D.fincas.find(x=>x.id===id);
 const hato=id=>D.hatos.find(x=>x.id===id);
@@ -269,7 +274,7 @@ mas(){
   ${D.fincas.map(f=>{const hs=hatosDe(f.id);return hs.length?`<h2 style="font-size:19px;margin:16px 0 8px">${esc(f.nombre)}</h2><div class="list">${hs.map(h=>`<button class="row" data-act="xls:${h.id}"><div class="g"><div class="big" style="font-size:20px">${esc(h.nombre)}</div><div class="sm">${h.estado==='cerrado'?'Cerrado el '+fec(h.cierre):'Abierto'} · ${animalesDe(h.id).length} animales</div></div><span class="chip v">Excel</span></button>`).join('')}</div>`:''}).join('')||'<div class="empty">Todavía no hay hatos</div>'}</div>
   <div class="card"><h2 style="margin-top:0">Respaldar</h2><p class="note">Crea un archivo con todo, fotos incluidas. Guardalo en tu Drive más o menos una vez al mes. Último respaldo: <b>${D.respaldo?fec(D.respaldo):'todavía no se ha hecho'}</b>.</p><button class="btn b-ocr" data-act="respaldar">Respaldar ahora</button></div>
   <div class="card"><h2 style="margin-top:0">Recuperar un respaldo</h2><p class="note">Carga un archivo de respaldo en este aparato. Sirve si cambiás de teléfono o para ver todo en la computadora. <b>Reemplaza</b> lo que haya en este aparato.</p><label class="btn ghost" style="display:inline-flex;align-items:center;cursor:pointer" for="rec">Escoger archivo de respaldo</label><input id="rec" class="hidden" type="file" accept=".json,.txt,application/json,text/plain"></div>
-  <div class="card"><h2 style="margin-top:0">Dónde están tus datos</h2><p class="note">Se guardan solo en este aparato, apenas tocás Guardar. No se suben a internet. ${persistente?'Este aparato los tiene marcados para no borrarlos solo.':'Para protegerlos mejor, instalá la app en la pantalla de inicio.'}</p><p class="note">${D.animales.length} animales · ${D.hatos.length} hatos · ${D.fincas.length} fincas</p><p class="note">Versión de la app: 7</p></div></div>`;
+  <div class="card"><h2 style="margin-top:0">Nube y datos</h2>${nube.uid?`<p class="note">Todo se guarda solo en la nube con la cuenta <b>${esc(nube.email||'')}</b>, y también queda una copia en este aparato para cuando no hay señal.</p><p class="note">Estado: <b>${esc(document.getElementById('nube')?.textContent||'')}</b></p>`:`<p class="note">${nube.estado==='sinsenal'?'Sin conexión con la nube por ahora. Lo que anotes queda en este aparato y se sube cuando haya señal y entres con tu cuenta.':'Conectando con la nube…'}</p>`}<p class="note">${D.animales.length} animales · ${D.hatos.length} hatos · ${D.fincas.length} fincas · ${(D.productos||[]).length} productos</p><p class="note">Versión de la app: 8</p>${nube.uid?'<button class="btn ghost" data-act="salir">Cerrar sesión</button>':''}</div></div></div>`;
 }};
 const titles={inicio:'Inicio',fincas:'Fincas',finca:'Finca',hato:'Hato',animal:'Animal',mas:'Exportar',hist:'Histórico',bodega:'Bodega'};
 
@@ -296,7 +301,7 @@ let after=null,actual=null,borrT=0;
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),1800)}
 function campos(f){const o={};for(const el of f.elements){if(!el.name||el.type==='file'||el.type==='hidden'&&el.name==='an')continue;if(el.name==='fotoData'&&!el.value)continue;if(el.type==='checkbox'){(o['__'+el.name]=o['__'+el.name]||[]);if(el.checked)o['__'+el.name].push(el.value)}else o[el.name]=el.value}return o}
 function guardarBorrador(f,ya){clearTimeout(borrT);const go=()=>{if(!actual||!f.isConnected)return;idbSet('borrador',{act:actual,titulo:f.querySelector('h3').textContent,campos:campos(f),hora:Date.now()}).catch(()=>{})};ya?go():borrT=setTimeout(go,300)}
-function cerrarSheet(){clearTimeout(borrT);box.innerHTML='';actual=null;idbDel('borrador').catch(()=>{})}
+function cerrarSheet(){clearTimeout(borrT);box.innerHTML='';actual=null;idbDel('borrador').catch(()=>{});if(nube.pendRender){nube.pendRender=false;render()}}
 function sheet(title,html,onSave,label='Guardar'){
   box.innerHTML=`<div class="sheet"><form novalidate><h3>${title}</h3>${html}<div class="err" id="err"></div><div class="end"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn b-oli">${label}</button></div></form></div>`;
   const f=box.querySelector('form');
@@ -539,12 +544,109 @@ function fRecuperar(file){actual=null;
     const d=r&&r.app==='app-campo'&&r.datos&&Array.isArray(r.datos.fincas)?r.datos:null;
     if(!d)return alertSheet('Ese archivo no es un respaldo de la app de campo.');
     const k=x=>Array.isArray(d[x])?d[x].length:0;
-    sheet('Recuperar respaldo',`<p>Respaldo del <b>${fec(r.fecha)}</b>: ${k('fincas')} fincas, ${k('hatos')} hatos, ${k('animales')} animales.</p><p class="err">Esto reemplaza todo lo que hay ahora en este aparato (${D.fincas.length} fincas, ${D.hatos.length} hatos, ${D.animales.length} animales).</p>`,()=>{
+    sheet('Recuperar respaldo',`<p>Respaldo del <b>${fec(r.fecha)}</b>: ${k('fincas')} fincas, ${k('hatos')} hatos, ${k('animales')} animales.</p><p class="err">Esto reemplaza todo lo que hay ahora en este aparato y en la nube (${D.fincas.length} fincas, ${D.hatos.length} hatos, ${D.animales.length} animales).</p>`,()=>{
       const sol=D.sol;D=Object.assign({fincas:[],hatos:[],animales:[],aplicaciones:[],gastos:[],traslados:[],ventas:[],sol:false,respaldo:''},d);D.sol=sol;stack=[];cur={v:'inicio',p:null};
     },'Sí, recuperar');
     box.querySelector('form button.b-oli').classList.replace('b-oli','b-ter');
   };
   fr.readAsText(file);
+}
+
+
+/* ---------- Nube (Firebase: Firestore + correo y contraseña) ---------- */
+const FB={apiKey:"AIzaSyCQTtQdaFf2RkTPBXmV2ek3lWQG7J16Pgg",authDomain:"ganaderia-app-1be58.firebaseapp.com",projectId:"ganaderia-app-1be58",storageBucket:"ganaderia-app-1be58.firebasestorage.app",messagingSenderId:"849019260463",appId:"1:849019260463:web:8c3efc612843265b4cc0da"};
+const FBV='10.14.1';
+const COLS=['fincas','hatos','animales','aplicaciones','gastos','traslados','ventas','productos'];
+const nube={estado:'',db:null,uid:null,email:'',listo:false,enviado:new Map(),conf:new Set(),fotos:new Map(),t:0,t2:0,unsubs:[],pendRender:false};
+const hsh=s=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return (b>>>0).toString(36)+(a>>>0).toString(36)};
+const limpio=r=>{const o={...r};delete o.foto;return JSON.parse(JSON.stringify(o))};
+const huella=r=>{const o=limpio(r);return hsh(JSON.stringify(o,Object.keys(o).sort()))};
+const cargarJS=u=>new Promise((res,rej)=>{const x=document.createElement('script');x.src=u;x.onload=res;x.onerror=rej;document.head.appendChild(x)});
+function estadoNube(e){nube.estado=e;const el=document.getElementById('nube');if(!el)return;el.textContent={sinsenal:'Sin señal · se sube después',subiendo:'Subiendo…',ok:'En la nube ✓',error:'Error con la nube'}[e]||'';el.className='nube '+e}
+addEventListener('online',()=>{if(nube.listo)estadoNube('subiendo');nube.db?.waitForPendingWrites?.().then(()=>estadoNube('ok'))});
+addEventListener('offline',()=>{if(nube.listo)estadoNube('sinsenal')});
+function guardarMarcas(){clearTimeout(nube.t2);nube.t2=setTimeout(()=>{idbSet('enviado',[...nube.enviado]).catch(()=>{});idbSet('conf',[...nube.conf]).catch(()=>{})},800)}
+async function initNube(){
+  try{for(const m of ['app','auth','firestore'])await cargarJS(`https://www.gstatic.com/firebasejs/${FBV}/firebase-${m}-compat.js`)}catch(e){estadoNube('sinsenal');if(nube.estado)render();return}
+  try{firebase.initializeApp(FB);nube.db=firebase.firestore();try{await nube.db.enablePersistence({synchronizeTabs:true})}catch(e){}}catch(e){console.warn(e);estadoNube('error');return}
+  firebase.auth().onAuthStateChanged(u=>{if(u){ocultarLogin();nube.email=u.email||'';if(nube.uid!==u.uid){nube.uid=u.uid;arrancarSync()}}else{nube.uid=null;nube.listo=false;nube.unsubs.forEach(f=>f());nube.unsubs=[];estadoNube('');mostrarLogin()}});
+}
+async function arrancarSync(){
+  estadoNube('subiendo');
+  const base=`usuarios/${nube.uid}/`,nd={},fotos=new Map();
+  try{
+    for(const c of COLS){const q=await nube.db.collection(base+c).get();nd[c]=q.docs.map(d=>({...d.data(),id:d.id}))}
+    const qf=await nube.db.collection(base+'fotos').get();qf.docs.forEach(d=>fotos.set(d.id,d.data().foto||''));
+  }catch(e){console.warn(e);estadoNube('error');return}
+  if(bloqueado){bloqueado=false;box.innerHTML=''}
+  try{nube.conf=new Set(await idbGet('conf')||[])}catch(e){nube.conf=new Set()}
+  nube.enviado=new Map();
+  for(const c of COLS)for(const r of nd[c]){nube.enviado.set(c+'/'+r.id,huella(r));nube.conf.add(c+'/'+r.id)}
+  for(const[id,f]of fotos){nube.enviado.set('fotos/'+id,hsh(f));nube.conf.add('fotos/'+id)}
+  /* juntar: lo de la nube manda; lo de este aparato que nunca subió se sube; lo que se borró en otro aparato no vuelve */
+  for(const c of COLS){const ids=new Set(nd[c].map(r=>r.id));for(const r of D[c]||[])if(!ids.has(r.id)&&!nube.conf.has(c+'/'+r.id))nd[c].push(r)}
+  for(const a of nd.animales){if(fotos.has(a.id))a.foto=fotos.get(a.id);else{const l=(D.animales||[]).find(x=>x.id===a.id);a.foto=l&&l.foto&&!nube.conf.has('fotos/'+a.id)?l.foto:(a.foto||'')}}
+  for(const c of COLS)D[c]=nd[c];
+  if(!D.fincas.length)D.fincas=vacio().fincas;
+  nube.fotos=fotos;nube.listo=true;
+  guardarLocal();estadoNube(navigator.onLine?'ok':'sinsenal');subir(true);escuchar();guardarMarcas();
+  if(!box.innerHTML)render();else nube.pendRender=true;
+}
+function subir(ya){
+  if(!nube.listo)return;clearTimeout(nube.t);
+  const go=()=>{
+    const base=`usuarios/${nube.uid}/`,ops=[],vivos=new Set();
+    for(const c of COLS)for(const r of D[c]||[]){
+      const k=c+'/'+r.id,h=huella(r);vivos.add(k);
+      if(nube.enviado.get(k)!==h){ops.push(['set',base+c,r.id,limpio(r)]);nube.enviado.set(k,h)}
+      if(c==='animales'){const fk='fotos/'+r.id,f=r.foto||'',hf=hsh(f);if(f||nube.enviado.has(fk)){vivos.add(fk);if(nube.enviado.get(fk)!==hf){ops.push(['set',base+'fotos',r.id,{foto:f}]);nube.enviado.set(fk,hf)}}}
+    }
+    for(const k of [...nube.enviado.keys()])if(!vivos.has(k)){const i=k.indexOf('/');ops.push(['del',base+k.slice(0,i),k.slice(i+1)]);nube.enviado.delete(k);nube.conf.delete(k)}
+    guardarMarcas();if(!ops.length)return;
+    estadoNube(navigator.onLine?'subiendo':'sinsenal');
+    for(let i=0;i<ops.length;i+=400){const b=nube.db.batch();for(const[t,pth,id,d]of ops.slice(i,i+400)){const ref=nube.db.collection(pth).doc(id);t==='set'?b.set(ref,d):b.delete(ref)}b.commit().catch(e=>{console.warn(e);estadoNube('error')})}
+    nube.db.waitForPendingWrites().then(()=>{if(nube.estado!=='error')estadoNube('ok')});
+  };
+  ya?go():nube.t=setTimeout(go,500);
+}
+function escuchar(){
+  nube.unsubs.forEach(f=>f());nube.unsubs=[];const base=`usuarios/${nube.uid}/`;
+  for(const c of [...COLS,'fotos'])nube.unsubs.push(nube.db.collection(base+c).onSnapshot(q=>{
+    let cambio=false;
+    q.docChanges().forEach(ch=>{
+      if(ch.doc.metadata.hasPendingWrites)return;
+      const id=ch.doc.id,k=c+'/'+id;
+      if(ch.type==='removed'){nube.conf.delete(k);if(!nube.enviado.has(k))return;nube.enviado.delete(k);
+        if(c==='fotos'){const a=D.animales.find(x=>x.id===id);if(a&&a.foto){a.foto='';cambio=true}}
+        else{const i=D[c].findIndex(x=>x.id===id);if(i>=0){D[c].splice(i,1);cambio=true}}return}
+      nube.conf.add(k);const d=ch.doc.data();
+      if(c==='fotos'){const f=d.foto||'',h=hsh(f);if(nube.enviado.get(k)===h)return;nube.enviado.set(k,h);nube.fotos.set(id,f);const a=D.animales.find(x=>x.id===id);if(a){a.foto=f;cambio=true}return}
+      const rec={...d,id},h=huella(rec);if(nube.enviado.get(k)===h)return;nube.enviado.set(k,h);
+      const i=D[c].findIndex(x=>x.id===id);if(c==='animales')rec.foto=i>=0?D[c][i].foto:(nube.fotos.get(id)||'');
+      if(i>=0)D[c][i]=rec;else D[c].push(rec);cambio=true;
+    });
+    guardarMarcas();
+    if(cambio){guardarLocal();if(!box.innerHTML)render();else nube.pendRender=true}
+  },e=>{console.warn(e);estadoNube('error')}));
+}
+const errAuth=e=>({'auth/invalid-credential':'Correo o contraseña incorrectos','auth/invalid-login-credentials':'Correo o contraseña incorrectos','auth/wrong-password':'Correo o contraseña incorrectos','auth/user-not-found':'Correo o contraseña incorrectos','auth/invalid-email':'Ese correo no es válido','auth/missing-password':'Falta la contraseña','auth/network-request-failed':'No hay señal. Probá de nuevo cuando haya internet','auth/too-many-requests':'Demasiados intentos. Esperá unos minutos'}[e&&e.code]||'No se pudo entrar ('+((e&&(e.code||e.message))||'error')+')');
+function mostrarLogin(){
+  if(document.getElementById('login'))return;
+  const d=document.createElement('div');d.id='login';d.className='login';
+  d.innerHTML=`<form novalidate><h1>Ganadería</h1><p class="note">Entrá con tu correo y contraseña. Así todo lo que anotes se guarda solo en la nube y lo ves igual en el teléfono y en la computadora.</p>${fld('Correo','correo','email','','autocomplete="username"')}${fld('Contraseña','clave','password','','autocomplete="current-password"')}<div class="err" id="lerr"></div><button class="btn b-oli" style="width:100%">Entrar</button><button type="button" class="btn ghost" id="olvido" style="width:100%;margin-top:10px">Olvidé la contraseña</button></form>`;
+  document.body.appendChild(d);
+  const f=d.querySelector('form'),er=d.querySelector('#lerr');
+  f.onsubmit=e=>{e.preventDefault();const b=f.querySelector('.b-oli');b.disabled=true;b.textContent='Entrando…';er.textContent='';
+    firebase.auth().signInWithEmailAndPassword(f.correo.value.trim(),f.clave.value).catch(x=>{er.textContent=errAuth(x);b.disabled=false;b.textContent='Entrar'})};
+  d.querySelector('#olvido').onclick=()=>{const c=f.correo.value.trim();if(!c){er.textContent='Escribí tu correo primero';return}
+    firebase.auth().sendPasswordResetEmail(c).then(()=>{er.style.color='var(--ok)';er.textContent='Te mandamos un correo para cambiar la contraseña'}).catch(x=>er.textContent=errAuth(x))};
+}
+function ocultarLogin(){document.getElementById('login')?.remove()}
+function fSalir(){
+  sheet('Cerrar sesión','<p>Tus datos quedan guardados en la nube. Para volver a verlos, entrás otra vez con tu correo y contraseña.</p><p class="note">Se borra la copia de este aparato.</p>',()=>{
+    nube.listo=false;nube.unsubs.forEach(f=>f());nube.unsubs=[];
+    Promise.all(['datos','copia','enviado','conf','borrador'].map(k=>idbDel(k).catch(()=>{}))).then(()=>firebase.auth().signOut()).then(()=>location.reload());
+  },'Cerrar sesión');
 }
 
 function shrink(file){return new Promise(r=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,640/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);r(c.toDataURL('image/jpeg',.72))};im.src=fr.result};fr.readAsDataURL(file)})}
@@ -566,7 +668,7 @@ document.addEventListener('click',e=>{
   const t=e.target.closest('[data-tab]');if(t){tab(t.dataset.tab);return}
   const a=e.target.closest('[data-act]');if(!a)return;
   const[k,p]=a.dataset.act.split(':');actual=FORMS.includes(k)?{k,p:p||null}:null;
-  ({animal:()=>fAnimal(p),aplic:()=>fAplic(p),aplic1:()=>fAplic(null,p),editar:()=>fAnimal(null,p),hecha:()=>{const r=D.aplicaciones.find(x=>x.id===p);if(r){r.hecha=true;save();render()}},xls:()=>fExcel(p),prod:()=>fProducto(p),delProd:()=>{D.productos=D.productos.filter(x=>x.id!==p);save();cerrarSheet();render();toast('Producto borrado')},respaldar:fRespaldar,gasto:()=>fGasto(p),venta:()=>fVenta(p),tras:()=>fTras(p),valor:()=>fValor(p),hato:()=>fHato(p),delFinca:()=>fDelFinca(p),renFinca:()=>fRen(p),cerrar:()=>fCerrar(p),
+  ({animal:()=>fAnimal(p),aplic:()=>fAplic(p),aplic1:()=>fAplic(null,p),editar:()=>fAnimal(null,p),hecha:()=>{const r=D.aplicaciones.find(x=>x.id===p);if(r){r.hecha=true;save();render()}},xls:()=>fExcel(p),salir:fSalir,prod:()=>fProducto(p),delProd:()=>{D.productos=D.productos.filter(x=>x.id!==p);save();cerrarSheet();render();toast('Producto borrado')},respaldar:fRespaldar,gasto:()=>fGasto(p),venta:()=>fVenta(p),tras:()=>fTras(p),valor:()=>fValor(p),hato:()=>fHato(p),delFinca:()=>fDelFinca(p),renFinca:()=>fRen(p),cerrar:()=>fCerrar(p),
     addFinca:()=>{let i=D.fincas.length+1;while(D.fincas.some(f=>f.nombre==='Finca '+i))i++;D.fincas.push({id:uid(),nombre:'Finca '+i});save();render()}})[k]?.();
 });
 document.addEventListener('input',e=>{if(e.target.dataset?.mon){const el=e.target,before=el.value.slice(0,el.selectionStart).replace(/\D/g,'').length;el.value=miles(el.value);let p=0,k=0;while(p<el.value.length&&k<before){if(/\d/.test(el.value[p]))k++;p++}try{el.setSelectionRange(p,p)}catch(_){}return}if(e.target.id==='q'){q=e.target.value.trim();document.getElementById('res').innerHTML=resHTML()}});
@@ -578,12 +680,13 @@ document.getElementById('sol').onclick=()=>{D.sol=!D.sol;save();render()};
   for(let i=0;i<4&&!leyo;i++){try{D=await idbGet('datos');leyo=true}catch(e){await new Promise(r=>setTimeout(r,400))}}
   if(leyo&&(!D||!D.fincas)){try{const c=await idbGet('copia');if(c&&c.fincas)D=c}catch(e){}}
   let bor=null;try{bor=await idbGet('borrador')}catch(e){}
-  if(!leyo){bloqueado=true;D=vacio();render();box.innerHTML=`<div class="sheet"><form><h3>No se pudieron leer los datos</h3><p>El teléfono no dejó leer lo guardado. <b>No se borró nada.</b></p><p class="note">Cerrá la app por completo y volvé a abrirla. Mientras tanto no anotes nada.</p></form></div>`;return}
+  if(!leyo){bloqueado=true;D=vacio();render();box.innerHTML=`<div class="sheet"><form><h3>No se pudieron leer los datos</h3><p>El teléfono no dejó leer lo guardado. <b>No se borró nada.</b></p><p class="note">Cerrá la app por completo y volvé a abrirla. Mientras tanto no anotes nada.</p></form></div>`;initNube();return}
   if(!D||!D.fincas){D=vacio();save()}
   for(const k of ['hatos','animales','aplicaciones','gastos','traslados','ventas','productos'])if(!Array.isArray(D[k]))D[k]=[];
   try{persistente=await navigator.storage?.persist?.()||await navigator.storage?.persisted?.()||false}catch(e){}
   render();
   if(bor&&bor.act&&ACTS[bor.act.k])retomar(bor);
+  initNube();
 })();
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){const f=box.querySelector('form');if(f&&actual)guardarBorrador(f,1)}});
 if('serviceWorker' in navigator){const habia=!!navigator.serviceWorker.controller;let ya=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!habia||ya)return;ya=true;if(!box.innerHTML){location.reload();return}const d=document.createElement('button');d.className='upd';d.textContent='Hay una versión nueva · tocá aquí cuando termines';d.onclick=()=>{if(box.querySelector('form')&&actual)guardarBorrador(box.querySelector('form'),1);setTimeout(()=>location.reload(),150)};document.body.appendChild(d)});addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{}))}
