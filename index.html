@@ -245,7 +245,7 @@ hato(id){
   ${desglose(c,h.estado==='cerrado')}
   <div class="acts"><button class="btn ghost" data-act="xls:${id}">Sacar Excel</button>${h.estado==='abierto'?`<button class="btn b-oli" data-act="animal:${id}">+ Animal</button><button class="btn b-ocr" data-act="aplic:${id}">Aplicación al hato</button><button class="btn b-gr" data-act="gasto:${id}">Gasto</button><button class="btn ghost" data-act="cerrar:${id}">Cerrar hato</button>`:''}</div>
   <div class="cols"><div><h2>Animales</h2>${c.an.length?`<div class="herd">${ordenar(c.an).map(a=>`<button class="an" data-go="animal:${a.id}"><span class="ph">${foto(a)}</span><div class="tx"><div class="ar">${esc(a.arete)}</div>${a.senas?`<div class="sn">${esc(a.senas)}</div>`:''}${chipE(a)}</div></button>`).join('')}</div>`:'<div class="empty">Todavía no hay animales en este hato</div>'}</div>
-  <div>  <h2>Gastos generales</h2><ul class="tl">${gs.map(g=>`<li data-act="gastoE:${g.id}"><div class="d">${fec(g.fecha)} · ${esc(g.tipo)}${g.cantidad&&g.unitario?' · '+g.cantidad+' × '+col(g.unitario):''}</div><div style="display:flex;justify-content:space-between;gap:10px"><span>${esc(g.notas)||'&nbsp;'}</span><span class="money num">${col(g.monto)}</span></div></li>`).join('')||'<div class="empty">Sin gastos todavía</div>'}</ul></div></div>`;
+  <div>  <h2>Gastos generales</h2><ul class="tl">${gs.map(g=>`<li data-act="gastoE:${g.id}"><div class="d">${fec(g.fecha)} · ${esc(g.tipo)}${g.cantidad?' · '+cantTxt(g):''}</div><div style="display:flex;justify-content:space-between;gap:10px"><span>${esc(g.notas)||'&nbsp;'}</span><span class="money num">${col(g.monto)}</span></div></li>`).join('')||'<div class="empty">Sin gastos todavía</div>'}</ul></div></div>`;
 },
 animal(id){
   const a=animal(id),h=hato(a.hato),v=venta(id),san=sanidadDe(id);
@@ -295,7 +295,7 @@ mas(){
   ${D.fincas.map(f=>{const hs=hatosDe(f.id);return hs.length?`<h2 style="font-size:19px;margin:16px 0 8px">${esc(f.nombre)}</h2><div class="list">${hs.map(h=>`<button class="row" data-act="xls:${h.id}"><div class="g"><div class="big" style="font-size:20px">${esc(h.nombre)}</div><div class="sm">${h.estado==='cerrado'?'Cerrado el '+fec(h.cierre):'Abierto'} · ${animalesDe(h.id).length} animales</div></div><span class="chip v">Excel</span></button>`).join('')}</div>`:''}).join('')||'<div class="empty">Todavía no hay hatos</div>'}</div>
   <div class="card"><h2 style="margin-top:0">Respaldar</h2><p class="note">Crea un archivo con todo, fotos incluidas. Guardalo en tu Drive más o menos una vez al mes. Último respaldo: <b>${D.respaldo?fec(D.respaldo):'todavía no se ha hecho'}</b>.</p><button class="btn b-ocr" data-act="respaldar">Respaldar ahora</button></div>
   <div class="card"><h2 style="margin-top:0">Recuperar un respaldo</h2><p class="note">Carga un archivo de respaldo en este aparato. Sirve si cambiás de teléfono o para ver todo en la computadora. <b>Reemplaza</b> lo que haya en este aparato.</p><label class="btn ghost" style="display:inline-flex;align-items:center;cursor:pointer" for="rec">Escoger archivo de respaldo</label><input id="rec" class="hidden" type="file" accept=".json,.txt,application/json,text/plain"></div>
-  <div class="card"><h2 style="margin-top:0">Nube y datos</h2>${nube.uid?`<p class="note">Todo se guarda solo en la nube con la cuenta <b>${esc(nube.email||'')}</b>, y también queda una copia en este aparato para cuando no hay señal.</p><p class="note">Estado: <b>${esc(document.getElementById('nube')?.textContent||'')}</b></p>`:`<p class="note">${nube.estado==='sinsenal'?'Sin conexión con la nube por ahora. Lo que anotes queda en este aparato y se sube cuando haya señal y entres con tu cuenta.':'Conectando con la nube…'}</p>`}<p class="note">${D.animales.length} animales · ${D.hatos.length} hatos · ${D.fincas.length} fincas · ${(D.productos||[]).length} productos</p><p class="note">Versión de la app: 10</p>${nube.uid?'<button class="btn ghost" data-act="salir">Cerrar sesión</button>':''}</div></div></div>`;
+  <div class="card"><h2 style="margin-top:0">Nube y datos</h2>${nube.uid?`<p class="note">Todo se guarda solo en la nube con la cuenta <b>${esc(nube.email||'')}</b>, y también queda una copia en este aparato para cuando no hay señal.</p><p class="note">Estado: <b>${esc(document.getElementById('nube')?.textContent||'')}</b></p>`:`<p class="note">${nube.estado==='sinsenal'?'Sin conexión con la nube por ahora. Lo que anotes queda en este aparato y se sube cuando haya señal y entres con tu cuenta.':'Conectando con la nube…'}</p>`}<p class="note">${D.animales.length} animales · ${D.hatos.length} hatos · ${D.fincas.length} fincas · ${(D.productos||[]).length} productos</p><p class="note">Versión de la app: 10.1</p>${nube.uid?'<button class="btn ghost" data-act="salir">Cerrar sesión</button>':''}</div></div></div>`;
 }};
 const titles={inicio:'Inicio',fincas:'Fincas',finca:'Finca',hato:'Hato',animal:'Animal',mas:'Exportar',hist:'Histórico',bodega:'Bodega',producto:'Producto'};
 
@@ -454,13 +454,29 @@ function fGasto(hid,gid){
   if(!ho.length)return alertSheet('Primero creá un hato en una finca.');
   const f=sheet(e?'Editar gasto':'Gasto general',`${sel('Hato','hato',ho,e?.hato||hid||ho[0][0])}<div class="two">${fld('Fecha','fecha','date',e?.fecha||today())}${sel('Tipo','tipo',[['Alimentación','Alimentación'],['Sal/Minerales','Sal/Minerales'],['Transporte','Transporte'],['Otro','Otro']],e?.tipo||'Alimentación')}</div>
   ${fld('Detalle','notas','text',e?.notas||'','placeholder="Ej.: sacos de concentrado"')}
+  <div class="two">${sel('Unidad','unidad',UNIDADES,e?.unidad||(e?'Unidades':'Sacos'))}<div id="kgBox">${fld('Kg por saco','kgSaco','text',e?.kgSaco?fmt1(e.kgSaco):(e?'':'40'),'inputmode="decimal" autocomplete="off"')}</div></div>
   <div class="two">${fld('Cantidad','cantidad','text',e?.cantidad?fmt1(e.cantidad):'','inputmode="decimal" autocomplete="off"')}${fld('Precio unitario (₡)','unitario','text',e?.unitario?miles(e.unitario):'',mon)}</div>
-  ${fld('Total (₡) *','monto','text',e?.monto?miles(e.monto):'',mon)}<p class="note">Si ponés cantidad y precio unitario, el total se calcula solo.</p>${e?`<button type="button" class="btn ghost" style="color:var(--bad);width:100%;margin-bottom:12px" data-act="borrar:gastos|${e.id}">Borrar este gasto</button>`:''}`,o=>{
-    const c=dec(o.cantidad),u=n(o.unitario),t=n(o.monto)||Math.round(c*u);
-    if(!t)return 'Falta el total';const x=e||{id:uid()};Object.assign(x,{hato:o.hato,fecha:o.fecha,tipo:o.tipo,cantidad:c,unitario:u,monto:t,notas:o.notas});if(!e)D.gastos.push(x);
+  ${fld('Total (₡) *','monto','text',e?.monto?miles(e.monto):'',mon)}<p class="note" id="gcalc">Poné dos de los tres (cantidad, precio unitario o total) y la app saca el otro.</p>${e?`<button type="button" class="btn ghost" style="color:var(--bad);width:100%;margin-bottom:12px" data-act="borrar:gastos|${e.id}">Borrar este gasto</button>`:''}`,o=>{
+    const c=dec(o.cantidad);let u=n(o.unitario),t=n(o.monto);if(!t&&c&&u)t=Math.round(c*u);if(!u&&c&&t)u=Math.round(t/c);
+    if(!t)return 'Falta el total (o la cantidad y el precio unitario)';const kg=o.unidad==='Sacos'?dec(o.kgSaco):0;
+    const x=e||{id:uid()};Object.assign(x,{hato:o.hato,fecha:o.fecha,tipo:o.tipo,unidad:o.unidad,kgSaco:kg,cantidad:c,unitario:u,monto:t,notas:o.notas});if(!e)D.gastos.push(x);
   });
-  f.addEventListener('input',ev=>{if(ev.target.name==='cantidad'||ev.target.name==='unitario'){const c=dec(f.cantidad.value),u=n(f.unitario.value);if(c&&u)f.monto.value=miles(Math.round(c*u))}});
+  const orden=e?['monto','cantidad']:[];
+  const recalc=()=>{const c=dec(f.cantidad.value),u=n(f.unitario.value),t=n(f.monto.value),un=f.unidad.value,kgS=dec(f.kgSaco.value);
+    f.querySelector('#kgBox').style.visibility=un==='Sacos'?'visible':'hidden';
+    const falta=['cantidad','unitario','monto'].find(k=>!orden.slice(0,2).includes(k));
+    if(orden.length>=2){if(falta==='monto'&&c&&u)f.monto.value=miles(Math.round(c*u));else if(falta==='unitario'&&c&&t)f.unitario.value=miles(Math.round(t/c));else if(falta==='cantidad'&&u&&t)f.cantidad.value=fmt1(t/u)}
+    const C=dec(f.cantidad.value),T=n(f.monto.value),el=f.querySelector('#gcalc');
+    const uni={Sacos:'saco',Kg:'kg',Litros:'litro',Unidades:'unidad'}[un];
+    let txt=C&&T?`${fmt1(C)} ${un.toLowerCase()} · ₡${miles(Math.round(T/C))} por ${uni}`:'Poné dos de los tres (cantidad, precio unitario o total) y la app saca el otro.';
+    if(un==='Sacos'&&C&&kgS)txt+=` · ${fmt1(C*kgS)} kg`+(T?` · ₡${miles(Math.round(T/(C*kgS)))} por kg`:'');
+    el.textContent=txt};
+  f.addEventListener('input',ev=>{const k=ev.target.name;if(['cantidad','unitario','monto'].includes(k)){const i=orden.indexOf(k);if(i>=0)orden.splice(i,1);if(ev.target.value.trim())orden.unshift(k)}if(['cantidad','unitario','monto','kgSaco'].includes(k))recalc()});
+  f.addEventListener('change',ev=>{if(ev.target.name==='unidad')recalc()});
+  recalc();
 }
+const UNIDADES=['Sacos','Kg','Litros','Unidades'].map(x=>[x,x]);
+const cantTxt=g=>{if(!g.cantidad)return '';const un=(g.unidad||'Unidades').toLowerCase();return fmt1(g.cantidad)+' '+(g.unidad?un:'')+(g.unidad==='Sacos'&&g.kgSaco?' ('+fmt1(g.cantidad*g.kgSaco)+' kg)':'')+(g.unitario?' × '+col(g.unitario):'')};
 function fVenta(aid,vid){
   const e=vid?D.ventas.find(x=>x.id===vid):null;if(e)aid=e.animal;
   const act=D.animales.filter(a=>a.estado==='activo');if(!e&&!act.length)return alertSheet('No hay animales activos.');
@@ -564,12 +580,12 @@ function libroHato(hid){
   const sal=[['Fecha','Qué se hizo','Producto','Plaga o motivo','Dosis por animal (ml)','Ml usados en este hato','Animales','Aretes','Costo para este hato (₡)','Próxima revisión','Notas'].map(H),
     ...aps.map(r=>{const mine=r.animales.filter(x=>ids.includes(x));return[Dt(r.fecha),r.tipo,r.producto||'',r.motivo||'',r.dosis||'',r.dosis?Math.round(r.dosis*mine.length*(r.veces||1)*10)/10:'',mine.length,mine.map(x=>animal(x).arete).join(', '),M(r.costo*mine.length/r.animales.length),Dt(r.proxima),r.notas||'']})];
   const gs=D.gastos.filter(g=>g.hato===hid).sort((a,b)=>a.fecha.localeCompare(b.fecha));
-  const cos=[['Fecha','Tipo de gasto','Detalle','Cantidad','Precio unitario (₡)','Total (₡)'].map(H),...gs.map(g=>[Dt(g.fecha),g.tipo,g.notas||'',g.cantidad||'',g.unitario?M(g.unitario):'',M(g.monto)]),...(gs.length?[[B('Total'),'','','','',M(c.gas,1)]]:[])];
+  const cos=[['Fecha','Tipo de gasto','Detalle','Cantidad','Unidad','Kg en total','Precio unitario (₡)','Precio por kg (₡)','Total (₡)'].map(H),...gs.map(g=>{const kg=g.unidad==='Sacos'&&g.kgSaco&&g.cantidad?Math.round(g.cantidad*g.kgSaco*10)/10:(g.unidad==='Kg'?g.cantidad:0);return[Dt(g.fecha),g.tipo,g.notas||'',g.cantidad||'',g.cantidad?(g.unidad||''):'',kg||'',g.unitario?M(g.unitario):'',kg?M(g.monto/kg):'',M(g.monto)]}),...(gs.length?[[B('Total'),'','','','','','','',M(c.gas,1)]]:[])];
   const vs=D.ventas.filter(v=>ids.includes(v.animal)).sort((a,b)=>a.fecha.localeCompare(b.fecha));
   const ven=[['Fecha','Arete','Tipo','Peso subasta (kg)','Precio (₡)','Rebajo (₡)','Neto (₡)','Subasta, comprador o causa'].map(H),...vs.map(v=>[Dt(v.fecha),animal(v.animal).arete,v.tipo,v.peso||'',v.tipo==='Venta'?M(v.precio):'',v.rebajo?M(v.rebajo):'',v.tipo==='Venta'?M((v.precio||0)-(v.rebajo||0)):'',v.quien||''])];
   const ts=D.traslados.filter(t=>ids.includes(t.animal)||t.de===hid||t.a===hid);
   const tra=[['Fecha','Arete','Desde','Hacia'].map(H),...ts.map(t=>[Dt(t.fecha),animal(t.animal)?.arete||'',(hato(t.de)?.nombre||'')+' · '+(finca(hato(t.de)?.finca)?.nombre||''),(hato(t.a)?.nombre||'')+' · '+(finca(hato(t.a)?.finca)?.nombre||'')])];
-  return [{name:'Resumen',cols:[32,18],rows:res},{name:'Animales',head:1,cols:[12,18,13,12,15,13,11,13,12,15,12,15,16,18,10,12,15],rows:ani},{name:'Salud',head:1,cols:[12,18,20,18,12,12,10,28,16,15,24],rows:sal},{name:'Costos',head:1,cols:[12,16,28,10,16,14],rows:cos},{name:'Ventas',head:1,cols:[12,12,10,12,14,12,14,28],rows:ven},{name:'Traslados',head:1,cols:[12,12,30,30],rows:tra}];
+  return [{name:'Resumen',cols:[32,18],rows:res},{name:'Animales',head:1,cols:[12,18,13,12,15,13,11,13,12,15,12,15,16,18,10,12,15],rows:ani},{name:'Salud',head:1,cols:[12,18,20,18,12,12,10,28,16,15,24],rows:sal},{name:'Costos',head:1,cols:[12,16,24,10,10,11,16,15,14],rows:cos},{name:'Ventas',head:1,cols:[12,12,10,12,14,12,14,28],rows:ven},{name:'Traslados',head:1,cols:[12,12,30,30],rows:tra}];
 }
 function fExcel(hid){
   const h=hato(hid),f=finca(h.finca);
