@@ -105,6 +105,7 @@ nav button.on{color:var(--ink);box-shadow:inset 0 4px 0 var(--ocr)}
 .res a,.res button{text-decoration:none}
 .hidden{display:none}
 .f select#ordb{min-height:50px;border:2px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px;font-size:17px;font-weight:800;width:100%}
+.chk1{display:flex;align-items:flex-start;gap:10px;margin:-4px 0 12px;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer}.chk1 input{flex:none;width:22px;height:22px;margin:2px 0 0;accent-color:var(--oli)}
 .pimg{width:64px;height:64px;object-fit:cover;border-radius:10px;flex:none}
 .desc1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .f textarea{min-height:80px;resize:vertical;font-weight:700}
@@ -293,7 +294,7 @@ mas(){
   ${D.fincas.map(f=>{const hs=hatosDe(f.id);return hs.length?`<h2 style="font-size:19px;margin:16px 0 8px">${esc(f.nombre)}</h2><div class="list">${hs.map(h=>`<button class="row" data-act="xls:${h.id}"><div class="g"><div class="big" style="font-size:20px">${esc(h.nombre)}</div><div class="sm">${h.estado==='cerrado'?'Cerrado el '+fec(h.cierre):'Abierto'} · ${animalesDe(h.id).length} animales</div></div><span class="chip v">Excel</span></button>`).join('')}</div>`:''}).join('')||'<div class="empty">Todavía no hay hatos</div>'}</div>
   <div class="card"><h2 style="margin-top:0">Respaldar</h2><p class="note">Crea un archivo con todo, fotos incluidas. Guardalo en tu Drive más o menos una vez al mes. Último respaldo: <b>${D.respaldo?fec(D.respaldo):'todavía no se ha hecho'}</b>.</p><button class="btn b-ocr" data-act="respaldar">Respaldar ahora</button></div>
   <div class="card"><h2 style="margin-top:0">Recuperar un respaldo</h2><p class="note">Carga un archivo de respaldo en este aparato. Sirve si cambiás de teléfono o para ver todo en la computadora. <b>Reemplaza</b> lo que haya en este aparato.</p><label class="btn ghost" style="display:inline-flex;align-items:center;cursor:pointer" for="rec">Escoger archivo de respaldo</label><input id="rec" class="hidden" type="file" accept=".json,.txt,application/json,text/plain"></div>
-  <div class="card"><h2 style="margin-top:0">Nube y datos</h2>${nube.uid?`<p class="note">Todo se guarda solo en la nube con la cuenta <b>${esc(nube.email||'')}</b>, y también queda una copia en este aparato para cuando no hay señal.</p><p class="note">Estado: <b>${esc(document.getElementById('nube')?.textContent||'')}</b></p>`:`<p class="note">${nube.estado==='sinsenal'?'Sin conexión con la nube por ahora. Lo que anotes queda en este aparato y se sube cuando haya señal y entres con tu cuenta.':'Conectando con la nube…'}</p>`}<p class="note">${D.animales.length} animales · ${D.hatos.length} hatos · ${D.fincas.length} fincas · ${(D.productos||[]).length} productos</p><p class="note">Versión de la app: 9.1</p>${nube.uid?'<button class="btn ghost" data-act="salir">Cerrar sesión</button>':''}</div></div></div>`;
+  <div class="card"><h2 style="margin-top:0">Nube y datos</h2>${nube.uid?`<p class="note">Todo se guarda solo en la nube con la cuenta <b>${esc(nube.email||'')}</b>, y también queda una copia en este aparato para cuando no hay señal.</p><p class="note">Estado: <b>${esc(document.getElementById('nube')?.textContent||'')}</b></p>`:`<p class="note">${nube.estado==='sinsenal'?'Sin conexión con la nube por ahora. Lo que anotes queda en este aparato y se sube cuando haya señal y entres con tu cuenta.':'Conectando con la nube…'}</p>`}<p class="note">${D.animales.length} animales · ${D.hatos.length} hatos · ${D.fincas.length} fincas · ${(D.productos||[]).length} productos</p><p class="note">Versión de la app: 9.2</p>${nube.uid?'<button class="btn ghost" data-act="salir">Cerrar sesión</button>':''}</div></div></div>`;
 }};
 const titles={inicio:'Inicio',fincas:'Fincas',finca:'Finca',hato:'Hato',animal:'Animal',mas:'Exportar',hist:'Histórico',bodega:'Bodega',producto:'Producto'};
 
@@ -397,29 +398,32 @@ function fAplic(hid,aid){
   const ho=hatosAbiertos();if(!ho.length)return alertSheet('Primero creá un hato en una finca.');
   const h=aid?animal(aid).hato:(hid||ho[0][0]);
   const f=sheet(aid?'Salud · arete '+esc(animal(aid).arete):'Nueva aplicación o revisión',`${aid?`<input type="hidden" name="an" value="${aid}">`:sel('Hato','hato',ho,h)+`<div class="f"><label>Animales (desmarcá los que no)</label></div><div class="checks" id="chk">${checks(h)}</div>`}
-  ${D.productos.length?sel('Producto de bodega','prod',[['','— Ninguno / escribir a mano —'],...D.productos.filter(x=>quedan(x)>0).map(x=>[x.id,x.nombre+' · quedan '+fmt1(quedan(x))+' ml'])],''):''}
+  ${D.productos.length?sel('Producto de bodega','prod',[['','— Ninguno / escribir a mano —'],...D.productos.map(x=>[x.id,x.nombre+' · quedan '+fmt1(quedan(x))+' ml'])],'')+`<div id="antesBox" class="hidden"><label class="chk1"><input type="checkbox" name="antes" value="1"> <span>Es de antes: solo usar el precio, <b>no gastar de bodega</b></span></label><div id="vecesBox" class="hidden">${fld('Cuántas veces se aplicó','veces','text','1','inputmode="numeric" autocomplete="off"')}</div></div>`:''}
   <div class="two">${fld('Fecha','fecha','date',today())}${sel('Qué se hizo','tipo',TIPOS_SALUD,'Vacuna')}</div>
   <div class="two">${fld('Producto','producto')}${fld('Plaga o motivo','motivo')}</div>
   <div class="two">${fld('Dosis por animal (ml)','dosis','text','','inputmode="decimal"')}${fld('Costo total (₡)','costo','text','',mon)}</div><p class="note" id="calc"></p>
   ${fld('Próxima revisión (opcional)','proxima','date','')}${fld('Notas','notas')}`,o=>{
     const an=o._all.getAll('an');if(!an.length)return 'Escogé al menos un animal';
-    const pr=o.prod?D.productos.find(x=>x.id===o.prod):null,ds=dec(o.dosis);
+    const pr=o.prod?D.productos.find(x=>x.id===o.prod):null,ds=dec(o.dosis),antes=!!o.antes,veces=Math.max(1,n(o.veces)||1);
     if(pr&&!ds)return 'Poné la dosis por animal para calcular el gasto del producto';
     const r={id:uid(),fecha:o.fecha,tipo:o.tipo,producto:o.producto.trim(),motivo:o.motivo.trim(),dosis:ds,costo:n(o.costo),proxima:o.proxima||'',hecha:false,notas:o.notas,animales:an};
-    if(pr){r.prod=pr.id;r.ml=Math.round(ds*an.length*10)/10;if(!r.costo)r.costo=Math.round(r.ml*pml(pr))}
+    if(pr&&antes){r.precioDe=pr.id;r.veces=veces;r.antes=true;if(!r.costo)r.costo=Math.round(ds*an.length*veces*pml(pr))}
+    else if(pr){r.prod=pr.id;r.ml=Math.round(ds*an.length*10)/10;if(!r.costo)r.costo=Math.round(r.ml*pml(pr))}
     D.aplicaciones.push(r);if(r.proxima)after=()=>fAlarma(r);
   });
   if(!aid)f.dataset.redraw='checks';
-  const calc=()=>{const pid=f.prod?.value,pr=pid?D.productos.find(x=>x.id===pid):null,el=f.querySelector('#calc');if(!pr){el.textContent='';return}
-    const nA=aid?1:f.querySelectorAll('input[name="an"]:checked').length;const ds=dec(f.dosis.value),ml=Math.round(ds*nA*10)/10,q=quedan(pr);
+  const calc=()=>{const pid=f.prod?.value,pr=pid?D.productos.find(x=>x.id===pid):null,el=f.querySelector('#calc');f.querySelector('#antesBox')?.classList.toggle('hidden',!pr);if(!pr){el.textContent='';return}
+    const antes=!!f.antes?.checked,veces=antes?Math.max(1,n(f.veces.value)||1):1;f.querySelector('#vecesBox').classList.toggle('hidden',!antes);
+    const nA=aid?1:f.querySelectorAll('input[name="an"]:checked').length;const ds=dec(f.dosis.value),ml=Math.round(ds*nA*veces*10)/10,q=quedan(pr);
     if(f.dataset.auto!==pid){f.producto.value=pr.nombre;if(TIPOS_SALUD.some(t=>t[0]===pr.tipo))f.tipo.value=pr.tipo;if(pr.dosis&&!dec(f.dosis.value))f.dosis.value=fmt1(pr.dosis);f.dataset.auto=pid;return calc()}
     if(!ds){el.textContent='₡'+fmt1(pml(pr))+' por ml. Poné la dosis por animal.';f.costo.value='';return}
     const c=Math.round(ml*pml(pr));f.costo.value=miles(c);
+    if(antes){el.innerHTML=`${fmt1(ds)} ml × ${nA} animal${nA>1?'es':''} × ${veces} ${veces>1?'veces':'vez'} = <b>${fmt1(ml)} ml</b> · ₡${miles(Math.round(ds*veces*pml(pr)))} por animal · total <b>${col(c)}</b><br>No se descuenta de bodega: solo se usa el precio.`;return}
     el.innerHTML=`${fmt1(ds)} ml × ${nA} animal${nA>1?'es':''} = <b>${fmt1(ml)} ml</b> · ₡${miles(Math.round(ds*pml(pr)))} por animal · total <b>${col(c)}</b>`+(ml>q?`<br><span style="color:var(--bad)">El frasco solo tiene ${fmt1(q)} ml. Si abriste otro, anotalo en Bodega.</span>`:` · quedarán ${fmt1(q-ml)} ml`);};
-  f.addEventListener('input',e=>{if(e.target.name==='dosis')calc()});f.addEventListener('change',e=>{if(['prod','an','hato'].includes(e.target.name))setTimeout(calc,0)});
+  f.addEventListener('input',e=>{if(['dosis','veces'].includes(e.target.name))calc()});f.addEventListener('change',e=>{if(['prod','an','hato','antes'].includes(e.target.name))setTimeout(calc,0)});
 }
 const apHato=r=>hato(animal(r.animales[0])?.hato);
-const apTit=r=>r.tipo+(r.producto?': '+r.producto:'');
+const apTit=r=>r.tipo+(r.producto?': '+r.producto:'')+(r.veces>1?' (×'+r.veces+')':'')+(r.antes?' · de antes':'');
 function gcal(r){
   const h=apHato(r),d=r.proxima.replace(/-/g,'');
   const ar=r.animales.map(x=>animal(x)?.arete).filter(Boolean).join(', ');
@@ -541,7 +545,7 @@ function libroHato(hid){
     ...(an.length?[[B('Totales'),'','',an.reduce((s,a)=>s+(a.peso||0),0)||'',M(c.compra,1),M(c.san,1),'','','','','',M(c.ven,1)]]:[])];
   const aps=D.aplicaciones.filter(r=>r.animales.some(x=>ids.includes(x))).sort((a,b)=>a.fecha.localeCompare(b.fecha));
   const sal=[['Fecha','Qué se hizo','Producto','Plaga o motivo','Dosis por animal (ml)','Ml usados en este hato','Animales','Aretes','Costo para este hato (₡)','Próxima revisión','Notas'].map(H),
-    ...aps.map(r=>{const mine=r.animales.filter(x=>ids.includes(x));return[Dt(r.fecha),r.tipo,r.producto||'',r.motivo||'',r.dosis||'',r.dosis?Math.round(r.dosis*mine.length*10)/10:'',mine.length,mine.map(x=>animal(x).arete).join(', '),M(r.costo*mine.length/r.animales.length),Dt(r.proxima),r.notas||'']})];
+    ...aps.map(r=>{const mine=r.animales.filter(x=>ids.includes(x));return[Dt(r.fecha),r.tipo,r.producto||'',r.motivo||'',r.dosis||'',r.dosis?Math.round(r.dosis*mine.length*(r.veces||1)*10)/10:'',mine.length,mine.map(x=>animal(x).arete).join(', '),M(r.costo*mine.length/r.animales.length),Dt(r.proxima),r.notas||'']})];
   const gs=D.gastos.filter(g=>g.hato===hid).sort((a,b)=>a.fecha.localeCompare(b.fecha));
   const cos=[['Fecha','Tipo de gasto','Detalle','Cantidad','Precio unitario (₡)','Total (₡)'].map(H),...gs.map(g=>[Dt(g.fecha),g.tipo,g.notas||'',g.cantidad||'',g.unitario?M(g.unitario):'',M(g.monto)]),...(gs.length?[[B('Total'),'','','','',M(c.gas,1)]]:[])];
   const vs=D.ventas.filter(v=>ids.includes(v.animal)).sort((a,b)=>a.fecha.localeCompare(b.fecha));
