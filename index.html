@@ -106,6 +106,7 @@ nav button.on{color:var(--ink);box-shadow:inset 0 4px 0 var(--ocr)}
 .hidden{display:none}
 .f select#ordb{min-height:50px;border:2px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px;font-size:17px;font-weight:800;width:100%}
 .chk1{display:flex;align-items:flex-start;gap:10px;margin:-4px 0 12px;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer}.chk1 input{flex:none;width:22px;height:22px;margin:2px 0 0;accent-color:var(--oli)}
+.tl li[data-act]{cursor:pointer;position:relative;padding-right:30px}.tl li[data-act]::after{content:'›';position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:24px;line-height:1;color:var(--soft)}.tl li[data-act]:active{background:var(--card2)}
 .pimg{width:64px;height:64px;object-fit:cover;border-radius:10px;flex:none}
 .desc1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .f textarea{min-height:80px;resize:vertical;font-weight:700}
@@ -206,7 +207,7 @@ inicio(){
   const act=D.animales.filter(a=>a.estado==='activo').length;
   const ab=D.hatos.filter(h=>h.estado==='abierto').length;
   const inv=D.hatos.filter(h=>h.estado==='abierto').reduce((s,h)=>s+cuentas(h.id).inv,0);
-  const ult=[...D.aplicaciones.map(p=>({f:p.fecha,t:apTit(p)+' · '+p.animales.length+' animal'+(p.animales.length>1?'es':''),m:p.costo,c:'ap'})),...D.gastos.map(g=>({f:g.fecha,t:g.tipo+' · '+(hato(g.hato)?.nombre||''),m:g.monto,c:''})),...D.ventas.map(v=>({f:v.fecha,t:v.tipo+' · arete '+(animal(v.animal)?.arete||''),m:v.precio,c:'ve'}))].sort((a,b)=>b.f.localeCompare(a.f)).slice(0,5);
+  const ult=[...D.aplicaciones.map(p=>({f:p.fecha,t:apTit(p)+' · '+p.animales.length+' animal'+(p.animales.length>1?'es':''),m:p.costo,c:'ap',a:'aplicE:'+p.id})),...D.gastos.map(g=>({f:g.fecha,t:g.tipo+' · '+(hato(g.hato)?.nombre||''),m:g.monto,c:'',a:'gastoE:'+g.id})),...D.ventas.map(v=>({f:v.fecha,t:v.tipo+' · arete '+(animal(v.animal)?.arete||''),m:v.precio,c:'ve',a:'ventaE:'+v.id}))].sort((a,b)=>b.f.localeCompare(a.f)).slice(0,5);
   return `<input class="search" id="q" type="search" placeholder="Buscar arete o señas…" value="${esc(q)}" aria-label="Buscar arete">
   <div class="list res" id="res" style="margin-top:10px">${resHTML()}</div>
   <div class="quick">
@@ -223,7 +224,7 @@ inicio(){
   ${D.hatos.length?'':'<div class="card" style="margin-top:14px"><h2 style="margin-top:0">Para empezar</h2><p>Entrá a <b>Fincas</b>, escogé una finca y creá tu primer hato. Después ya podés agregar animales.</p><button class="btn b-oli" data-tab="fincas">Ir a Fincas</button></div>'}
   ${(()=>{const pr=D.aplicaciones.filter(r=>r.proxima&&!r.hecha&&apHato(r)).sort((a,b)=>a.proxima.localeCompare(b.proxima)).slice(0,5);const hoy=today();return pr.length?`<h2>Próximas revisiones</h2><ul class="tl">${pr.map(r=>`<li class="ap"><div class="d" style="${r.proxima<hoy?'color:var(--bad)':''}">${fec(r.proxima)}${r.proxima<hoy?' · atrasada':r.proxima===hoy?' · hoy':''}</div><div>${esc(apHato(r).nombre)} · ${r.animales.length} animal${r.animales.length>1?'es':''}</div><div class="d">Anterior: ${esc(apTit(r))}</div><div class="acts" style="margin:8px 0 0"><a class="btn ghost" style="display:inline-flex;align-items:center;text-decoration:none;min-height:44px" href="${gcal(r)}" target="_blank" rel="noopener">Poner alarma</a><button class="btn ghost" style="min-height:44px" data-act="hecha:${r.id}">Ya se hizo</button></div></li>`).join('')}</ul>`:''})()}
   <h2>Últimos registros</h2>
-  ${ult.length?'':'<div class="empty">Todavía no hay registros</div>'}<ul class="tl">${ult.map(u=>`<li class="${u.c}"><div class="d">${fec(u.f)}</div><div style="display:flex;justify-content:space-between;gap:10px"><span>${esc(u.t)}</span><span class="money num">${col(u.m)}</span></div></li>`).join('')}</ul>
+  ${ult.length?'':'<div class="empty">Todavía no hay registros</div>'}<ul class="tl">${ult.map(u=>`<li class="${u.c}" data-act="${u.a}"><div class="d">${fec(u.f)}</div><div style="display:flex;justify-content:space-between;gap:10px"><span>${esc(u.t)}</span><span class="money num">${col(u.m)}</span></div></li>`).join('')}</ul>
   <p class="note">Último respaldo: ${D.respaldo?fec(D.respaldo):'todavía no se ha hecho'}</p>`;
 },
 fincas(){
@@ -244,19 +245,19 @@ hato(id){
   ${desglose(c,h.estado==='cerrado')}
   <div class="acts"><button class="btn ghost" data-act="xls:${id}">Sacar Excel</button>${h.estado==='abierto'?`<button class="btn b-oli" data-act="animal:${id}">+ Animal</button><button class="btn b-ocr" data-act="aplic:${id}">Aplicación al hato</button><button class="btn b-gr" data-act="gasto:${id}">Gasto</button><button class="btn ghost" data-act="cerrar:${id}">Cerrar hato</button>`:''}</div>
   <div class="cols"><div><h2>Animales</h2>${c.an.length?`<div class="herd">${ordenar(c.an).map(a=>`<button class="an" data-go="animal:${a.id}"><span class="ph">${foto(a)}</span><div class="tx"><div class="ar">${esc(a.arete)}</div>${a.senas?`<div class="sn">${esc(a.senas)}</div>`:''}${chipE(a)}</div></button>`).join('')}</div>`:'<div class="empty">Todavía no hay animales en este hato</div>'}</div>
-  <div>  <h2>Gastos generales</h2><ul class="tl">${gs.map(g=>`<li><div class="d">${fec(g.fecha)} · ${esc(g.tipo)}${g.cantidad&&g.unitario?' · '+g.cantidad+' × '+col(g.unitario):''}</div><div style="display:flex;justify-content:space-between;gap:10px"><span>${esc(g.notas)||'&nbsp;'}</span><span class="money num">${col(g.monto)}</span></div></li>`).join('')||'<div class="empty">Sin gastos todavía</div>'}</ul></div></div>`;
+  <div>  <h2>Gastos generales</h2><ul class="tl">${gs.map(g=>`<li data-act="gastoE:${g.id}"><div class="d">${fec(g.fecha)} · ${esc(g.tipo)}${g.cantidad&&g.unitario?' · '+g.cantidad+' × '+col(g.unitario):''}</div><div style="display:flex;justify-content:space-between;gap:10px"><span>${esc(g.notas)||'&nbsp;'}</span><span class="money num">${col(g.monto)}</span></div></li>`).join('')||'<div class="empty">Sin gastos todavía</div>'}</ul></div></div>`;
 },
 animal(id){
   const a=animal(id),h=hato(a.hato),v=venta(id),san=sanidadDe(id);
   const hist=[{f:a.entrada,c:'',t:'Entrada al hato',s:col(a.costo)+(a.peso?' · '+a.peso+' kg estimados':'')},
-    ...D.aplicaciones.filter(p=>p.animales.includes(id)).map(p=>({f:p.fecha,c:'ap',t:apTit(p),s:[p.motivo,p.dosis?fmt1(p.dosis)+' ml':'',p.costo?col(p.costo/p.animales.length):'',p.proxima?'Próxima: '+fec(p.proxima):''].filter(Boolean).map(esc).join(' · ')})),
+    ...D.aplicaciones.filter(p=>p.animales.includes(id)).map(p=>({f:p.fecha,c:'ap',a:'aplicE:'+p.id,t:apTit(p),s:[p.motivo,p.dosis?fmt1(p.dosis)+' ml':'',p.costo?col(p.costo/p.animales.length):'',p.proxima?'Próxima: '+fec(p.proxima):''].filter(Boolean).map(esc).join(' · ')})),
     ...D.traslados.filter(t=>t.animal===id).map(t=>({f:t.fecha,c:'',t:'Traslado',s:(hato(t.de)?.nombre||'')+' → '+(hato(t.a)?.nombre||'')})),
-    ...(v?[{f:v.fecha,c:'ve',t:v.tipo,s:v.tipo==='Venta'?col(v.precio)+(v.peso?' · '+v.peso+' kg en subasta':''):esc(v.quien)}]:[])].sort((x,y)=>y.f.localeCompare(x.f));
+    ...(v?[{f:v.fecha,c:'ve',a:'ventaE:'+v.id,t:v.tipo,s:v.tipo==='Venta'?col(v.precio)+(v.peso?' · '+v.peso+' kg en subasta':''):esc(v.quien)}]:[])].sort((x,y)=>y.f.localeCompare(x.f));
   return `<div class="file"><div><div class="fphoto">${foto(a)}<label class="ib" for="ft">${a.foto?'Cambiar foto':'Agregar foto'}</label><input id="ft" class="hidden" type="file" accept="image/*" data-foto="${id}"></div></div>
   <div><h1>Arete ${esc(a.arete)}</h1><p class="note">${esc(h.nombre)} · ${esc(finca(h.finca).nombre)} · ${chipE(a)}</p>
   ${a.estado==='activo'?`<div class="acts"><button class="btn b-ocr" data-act="aplic1:${id}">Aplicación</button><button class="btn b-gr" data-act="tras:${id}">Trasladar</button><button class="btn b-ter" data-act="venta:${id}">Venta o muerte</button><button class="btn ghost" data-act="valor:${id}">Valor estimado</button></div>`:''}<div class="acts" style="margin-top:0"><button class="btn ghost" data-act="editar:${id}">Editar datos</button></div>
   <dl class="dl"><dt>Color o señas</dt><dd>${esc(a.senas||'—')}</dd><dt>Entrada</dt><dd>${fec(a.entrada)}</dd><dt>Costo de compra</dt><dd class="money">${col(a.costo)}</dd><dt>Peso estimado</dt><dd>${a.peso?a.peso+' kg':'—'}</dd><dt>Sanidad</dt><dd class="money">${col(san)}</dd><dt>Valor estimado</dt><dd class="money">${a.valor?col(a.valor):'—'}</dd><dt>Sexo · raza</dt><dd>${esc(a.sexo||'—')} · ${esc(a.raza||'—')}</dd><dt>Comprado a</dt><dd>${esc(a.proveedor||'—')}</dd></dl>
-  <h2>Historial</h2><ul class="tl">${hist.map(x=>`<li class="${x.c}"><div class="d">${fec(x.f)}</div><div>${esc(x.t)}</div><div class="d">${x.s}</div></li>`).join('')}</ul></div></div>`;
+  <h2>Historial</h2><ul class="tl">${hist.map(x=>`<li class="${x.c}"${x.a?` data-act="${x.a}"`:''}><div class="d">${fec(x.f)}</div><div>${esc(x.t)}</div><div class="d">${x.s}</div></li>`).join('')}</ul></div></div>`;
 },
 hist(){
   const fs=D.fincas.map(f=>({f,hs:hatosDe(f.id).map(h=>({h,c:cuentas(h.id)}))}));
@@ -276,8 +277,8 @@ bodega(){
 },
 producto(id){
   const x=D.productos.find(y=>y.id===id),q=quedan(x),pc=x.ml?Math.round(q/x.ml*100):0;
-  const mov=[...D.aplicaciones.filter(r=>r.prod===id).map(r=>({f:r.fecha,c:'ap',t:'Aplicado · '+(apHato(r)?.nombre||'')+' · '+r.animales.length+' animal'+(r.animales.length>1?'es':''),s:'−'+fmt1(r.ml||0)+' ml · '+col(r.costo)})),
-    ...(D.salidas||[]).filter(r=>r.prod===id).map(r=>({f:r.fecha,c:'ve',t:r.motivo,s:'−'+fmt1(r.ml)+' ml'+(r.recuperado?' · te devolvieron '+col(r.recuperado):'')+(r.notas?' · '+r.notas:'')})),
+  const mov=[...D.aplicaciones.filter(r=>r.prod===id).map(r=>({f:r.fecha,c:'ap',a:'aplicE:'+r.id,t:'Aplicado · '+(apHato(r)?.nombre||'')+' · '+r.animales.length+' animal'+(r.animales.length>1?'es':''),s:'−'+fmt1(r.ml||0)+' ml · '+col(r.costo)})),
+    ...(D.salidas||[]).filter(r=>r.prod===id).map(r=>({f:r.fecha,c:'ve',a:'salidaE:'+r.id,t:r.motivo,s:'−'+fmt1(r.ml)+' ml'+(r.recuperado?' · te devolvieron '+col(r.recuperado):'')+(r.notas?' · '+r.notas:'')})),
     {f:x.fecha,c:'',t:'Compra',s:fmt1(x.ml)+' ml · '+col(x.precio)+(x.notas?' · '+x.notas:'')}].sort((a,b)=>b.f.localeCompare(a.f));
   return `<div class="file"><div>${x.img?`<div class="fphoto"><img src="${x.img}" alt="Foto de ${esc(x.nombre)}"></div>`:''}</div><div>
   <h1>${esc(x.nombre)}</h1><p class="note">${esc(x.tipo)} · comprado ${fec(x.fecha)}</p>
@@ -285,7 +286,7 @@ producto(id){
   <div class="acts">${q>0?`<button class="btn b-ter" data-act="salida:${id}">Sacar de bodega</button>`:''}<button class="btn ghost" data-act="prod:${id}">Editar</button></div>
   ${x.desc?`<div class="card" style="margin-bottom:14px"><div class="sm" style="color:var(--soft)">Descripción o indicaciones</div><div style="white-space:pre-wrap">${esc(x.desc)}</div></div>`:''}
   <dl class="dl"><dt>Precio</dt><dd class="money">${col(x.precio)}</dd><dt>Precio por ml</dt><dd>₡${fmt1(pml(x))}</dd><dt>Dosis por animal</dt><dd>${x.dosis?fmt1(x.dosis)+' ml · ₡'+miles(Math.round(x.dosis*pml(x))):'—'}</dd><dt>Usado en animales</dt><dd>${fmt1(usadoDe(id))} ml</dd><dt>Sacado de bodega</dt><dd>${fmt1(salidoDe(id))} ml</dd></dl>
-  <h2>Movimientos</h2><ul class="tl">${mov.map(m=>`<li class="${m.c}"><div class="d">${fec(m.f)}</div><div>${esc(m.t)}</div><div class="d">${esc(m.s)}</div></li>`).join('')}</ul></div></div>`;
+  <h2>Movimientos</h2><ul class="tl">${mov.map(m=>`<li class="${m.c}"${m.a?` data-act="${m.a}"`:''}><div class="d">${fec(m.f)}</div><div>${esc(m.t)}</div><div class="d">${esc(m.s)}</div></li>`).join('')}</ul></div></div>`;
 },
 mas(){
   return `<h1>Exportar y respaldar</h1>
@@ -294,7 +295,7 @@ mas(){
   ${D.fincas.map(f=>{const hs=hatosDe(f.id);return hs.length?`<h2 style="font-size:19px;margin:16px 0 8px">${esc(f.nombre)}</h2><div class="list">${hs.map(h=>`<button class="row" data-act="xls:${h.id}"><div class="g"><div class="big" style="font-size:20px">${esc(h.nombre)}</div><div class="sm">${h.estado==='cerrado'?'Cerrado el '+fec(h.cierre):'Abierto'} · ${animalesDe(h.id).length} animales</div></div><span class="chip v">Excel</span></button>`).join('')}</div>`:''}).join('')||'<div class="empty">Todavía no hay hatos</div>'}</div>
   <div class="card"><h2 style="margin-top:0">Respaldar</h2><p class="note">Crea un archivo con todo, fotos incluidas. Guardalo en tu Drive más o menos una vez al mes. Último respaldo: <b>${D.respaldo?fec(D.respaldo):'todavía no se ha hecho'}</b>.</p><button class="btn b-ocr" data-act="respaldar">Respaldar ahora</button></div>
   <div class="card"><h2 style="margin-top:0">Recuperar un respaldo</h2><p class="note">Carga un archivo de respaldo en este aparato. Sirve si cambiás de teléfono o para ver todo en la computadora. <b>Reemplaza</b> lo que haya en este aparato.</p><label class="btn ghost" style="display:inline-flex;align-items:center;cursor:pointer" for="rec">Escoger archivo de respaldo</label><input id="rec" class="hidden" type="file" accept=".json,.txt,application/json,text/plain"></div>
-  <div class="card"><h2 style="margin-top:0">Nube y datos</h2>${nube.uid?`<p class="note">Todo se guarda solo en la nube con la cuenta <b>${esc(nube.email||'')}</b>, y también queda una copia en este aparato para cuando no hay señal.</p><p class="note">Estado: <b>${esc(document.getElementById('nube')?.textContent||'')}</b></p>`:`<p class="note">${nube.estado==='sinsenal'?'Sin conexión con la nube por ahora. Lo que anotes queda en este aparato y se sube cuando haya señal y entres con tu cuenta.':'Conectando con la nube…'}</p>`}<p class="note">${D.animales.length} animales · ${D.hatos.length} hatos · ${D.fincas.length} fincas · ${(D.productos||[]).length} productos</p><p class="note">Versión de la app: 9.2</p>${nube.uid?'<button class="btn ghost" data-act="salir">Cerrar sesión</button>':''}</div></div></div>`;
+  <div class="card"><h2 style="margin-top:0">Nube y datos</h2>${nube.uid?`<p class="note">Todo se guarda solo en la nube con la cuenta <b>${esc(nube.email||'')}</b>, y también queda una copia en este aparato para cuando no hay señal.</p><p class="note">Estado: <b>${esc(document.getElementById('nube')?.textContent||'')}</b></p>`:`<p class="note">${nube.estado==='sinsenal'?'Sin conexión con la nube por ahora. Lo que anotes queda en este aparato y se sube cuando haya señal y entres con tu cuenta.':'Conectando con la nube…'}</p>`}<p class="note">${D.animales.length} animales · ${D.hatos.length} hatos · ${D.fincas.length} fincas · ${(D.productos||[]).length} productos</p><p class="note">Versión de la app: 10</p>${nube.uid?'<button class="btn ghost" data-act="salir">Cerrar sesión</button>':''}</div></div></div>`;
 }};
 const titles={inicio:'Inicio',fincas:'Fincas',finca:'Finca',hato:'Hato',animal:'Animal',mas:'Exportar',hist:'Histórico',bodega:'Bodega',producto:'Producto'};
 
@@ -382,39 +383,52 @@ function fProducto(pid){
     if((e2.target.name==='ndosis'||e2.target.name==='ml')&&dec(f.ndosis.value)&&ml)f.dosis.value=fmt1(ml/dec(f.ndosis.value))});
 }
 let ordenBod='reciente';try{ordenBod=localStorage.getItem('ordenBodega')||'reciente'}catch(e){}
+const NOMBRE_REG={gastos:'gasto',aplicaciones:'aplicación',ventas:'venta o muerte',salidas:'salida de bodega'};
+function fBorrar(arg){
+  const[c,id]=arg.split('|');const r=(D[c]||[]).find(x=>x.id===id);if(!r)return;
+  sheet('¿Borrar '+NOMBRE_REG[c]+'?','<p>Esto no se puede deshacer.</p>'+(c==='ventas'?'<p class="note">El animal vuelve a quedar activo.</p>':''),()=>{
+    D[c]=D[c].filter(x=>x.id!==id);if(c==='ventas'){const a=animal(r.animal);if(a)a.estado='activo'}
+  },'Sí, borrar');
+  box.querySelector('form button.b-oli').classList.replace('b-oli','b-ter');
+}
 const MOTIVOS_SAL=['Se le dio a otra persona (compartido)','Se venció','Se botó o se dañó','Otro'].map(x=>[x,x]);
-function fSalida(pid){
-  const pr=D.productos.find(x=>x.id===pid),q=quedan(pr);
-  sheet('Sacar de bodega · '+esc(pr.nombre),`<p class="note">Quedan <b>${fmt1(q)} ml</b>. Esto no se le carga a ningún hato.</p>
-  <div class="two">${fld('Ml que salen *','ml','text','','inputmode="decimal" autocomplete="off"')}${fld('Fecha','fecha','date',today())}</div>
-  ${sel('Motivo','motivo',MOTIVOS_SAL,MOTIVOS_SAL[0][0])}
-  ${fld('Lo que te devolvieron o pagaron (₡)','recuperado','text','',mon)}${fld('Notas','notas','text','','placeholder="Ej.: a don Juan, la mitad de la vacuna"')}`,o=>{
-    const ml=dec(o.ml);if(!ml)return 'Poné cuántos ml salen';if(ml>q+0.01)return 'Solo quedan '+fmt1(q)+' ml';
-    D.salidas.push({id:uid(),prod:pid,fecha:o.fecha,ml,motivo:o.motivo,recuperado:n(o.recuperado),notas:o.notas});
-  },'Sacar');
+function fSalida(pid,sid){
+  const e=sid?D.salidas.find(x=>x.id===sid):null;if(e)pid=e.prod;
+  const pr=D.productos.find(x=>x.id===pid),q=quedan(pr)+(e?e.ml:0);
+  sheet((e?'Editar salida · ':'Sacar de bodega · ')+esc(pr.nombre),`<p class="note">Disponibles <b>${fmt1(q)} ml</b>. Esto no se le carga a ningún hato.</p>
+  <div class="two">${fld('Ml que salen *','ml','text',e?fmt1(e.ml):'','inputmode="decimal" autocomplete="off"')}${fld('Fecha','fecha','date',e?.fecha||today())}</div>
+  ${sel('Motivo','motivo',MOTIVOS_SAL,e?.motivo||MOTIVOS_SAL[0][0])}
+  ${fld('Lo que te devolvieron o pagaron (₡)','recuperado','text',e?.recuperado?miles(e.recuperado):'',mon)}${fld('Notas','notas','text',e?.notas||'','placeholder="Ej.: a don Juan, la mitad de la vacuna"')}${e?`<button type="button" class="btn ghost" style="color:var(--bad);width:100%;margin-bottom:12px" data-act="borrar:salidas|${e.id}">Borrar esta salida</button>`:''}`,o=>{
+    const ml=dec(o.ml);if(!ml)return 'Poné cuántos ml salen';if(ml>q+0.01)return 'Solo hay '+fmt1(q)+' ml';
+    const x=e||{id:uid(),prod:pid};Object.assign(x,{fecha:o.fecha,ml,motivo:o.motivo,recuperado:n(o.recuperado),notas:o.notas});if(!e)D.salidas.push(x);
+  },e?'Guardar':'Sacar');
 }
 const TIPOS_SALUD=['Revisión general','Vacuna','Desparasitante','Baño contra plagas','Vitamina','Antibiótico','Medicamento','Otro'].map(x=>[x,x]);
-function fAplic(hid,aid){
-  const ho=hatosAbiertos();if(!ho.length)return alertSheet('Primero creá un hato en una finca.');
-  const h=aid?animal(aid).hato:(hid||ho[0][0]);
-  const f=sheet(aid?'Salud · arete '+esc(animal(aid).arete):'Nueva aplicación o revisión',`${aid?`<input type="hidden" name="an" value="${aid}">`:sel('Hato','hato',ho,h)+`<div class="f"><label>Animales (desmarcá los que no)</label></div><div class="checks" id="chk">${checks(h)}</div>`}
-  ${D.productos.length?sel('Producto de bodega','prod',[['','— Ninguno / escribir a mano —'],...D.productos.map(x=>[x.id,x.nombre+' · quedan '+fmt1(quedan(x))+' ml'])],'')+`<div id="antesBox" class="hidden"><label class="chk1"><input type="checkbox" name="antes" value="1"> <span>Es de antes: solo usar el precio, <b>no gastar de bodega</b></span></label><div id="vecesBox" class="hidden">${fld('Cuántas veces se aplicó','veces','text','1','inputmode="numeric" autocomplete="off"')}</div></div>`:''}
-  <div class="two">${fld('Fecha','fecha','date',today())}${sel('Qué se hizo','tipo',TIPOS_SALUD,'Vacuna')}</div>
-  <div class="two">${fld('Producto','producto')}${fld('Plaga o motivo','motivo')}</div>
-  <div class="two">${fld('Dosis por animal (ml)','dosis','text','','inputmode="decimal"')}${fld('Costo total (₡)','costo','text','',mon)}</div><p class="note" id="calc"></p>
-  ${fld('Próxima revisión (opcional)','proxima','date','')}${fld('Notas','notas')}`,o=>{
+function fAplic(hid,aid,rid){
+  const e=rid?D.aplicaciones.find(x=>x.id===rid):null;if(e)aid=null;
+  const ho=hatosAbiertos();if(!e&&!ho.length)return alertSheet('Primero creá un hato en una finca.');
+  const h=e?(animal(e.animales[0])?.hato||''):aid?animal(aid).hato:(hid||ho[0][0]);
+  const chkE=()=>{const l=D.animales.filter(a=>a.hato===h&&(a.estado==='activo'||e.animales.includes(a.id)));e.animales.forEach(id=>{const a=animal(id);if(a&&!l.includes(a))l.push(a)});return l.map(a=>`<label><input type="checkbox" name="an" value="${a.id}"${e.animales.includes(a.id)?' checked':''}>${esc(a.arete)}</label>`).join('')};
+  const pe=e?(e.prod||e.precioDe||''):'';
+  const f=sheet(e?'Editar aplicación':aid?'Salud · arete '+esc(animal(aid).arete):'Nueva aplicación o revisión',`${e?`<p class="note">${esc(hato(h)?.nombre||'')} · ${esc(finca(hato(h)?.finca)?.nombre||'')}</p><div class="f"><label>Animales</label></div><div class="checks" id="chk">${chkE()}</div>`:aid?`<input type="hidden" name="an" value="${aid}">`:sel('Hato','hato',ho,h)+`<div class="f"><label>Animales (desmarcá los que no)</label></div><div class="checks" id="chk">${checks(h)}</div>`}
+  ${D.productos.length?sel('Producto de bodega','prod',[['','— Ninguno / escribir a mano —'],...D.productos.map(x=>[x.id,x.nombre+' · quedan '+fmt1(quedan(x))+' ml'])],pe)+`<div id="antesBox" class="hidden"><label class="chk1"><input type="checkbox" name="antes" value="1"${e?.antes?' checked':''}> <span>Es de antes: solo usar el precio, <b>no gastar de bodega</b></span></label><div id="vecesBox" class="hidden">${fld('Cuántas veces se aplicó','veces','text',e?.veces||'1','inputmode="numeric" autocomplete="off"')}</div></div>`:''}
+  <div class="two">${fld('Fecha','fecha','date',e?.fecha||today())}${sel('Qué se hizo','tipo',TIPOS_SALUD,e?.tipo||'Vacuna')}</div>
+  <div class="two">${fld('Producto','producto','text',e?.producto||'')}${fld('Plaga o motivo','motivo','text',e?.motivo||'')}</div>
+  <div class="two">${fld('Dosis por animal (ml)','dosis','text',e?.dosis?fmt1(e.dosis):'','inputmode="decimal"')}${fld('Costo total (₡)','costo','text',e?.costo?miles(e.costo):'',mon)}</div><p class="note" id="calc"></p>
+  ${fld('Próxima revisión (opcional)','proxima','date',e?.proxima||'')}${fld('Notas','notas','text',e?.notas||'')}${e?`<button type="button" class="btn ghost" style="color:var(--bad);width:100%;margin-bottom:12px" data-act="borrar:aplicaciones|${e.id}">Borrar esta aplicación</button>`:''}`,o=>{
     const an=o._all.getAll('an');if(!an.length)return 'Escogé al menos un animal';
     const pr=o.prod?D.productos.find(x=>x.id===o.prod):null,ds=dec(o.dosis),antes=!!o.antes,veces=Math.max(1,n(o.veces)||1);
     if(pr&&!ds)return 'Poné la dosis por animal para calcular el gasto del producto';
-    const r={id:uid(),fecha:o.fecha,tipo:o.tipo,producto:o.producto.trim(),motivo:o.motivo.trim(),dosis:ds,costo:n(o.costo),proxima:o.proxima||'',hecha:false,notas:o.notas,animales:an};
+    const r=e||{id:uid()};const proxAntes=e?e.proxima:'';for(const k of ['prod','ml','precioDe','veces','antes'])delete r[k];
+    Object.assign(r,{fecha:o.fecha,tipo:o.tipo,producto:o.producto.trim(),motivo:o.motivo.trim(),dosis:ds,costo:n(o.costo),proxima:o.proxima||'',hecha:e&&o.proxima===proxAntes?!!e.hecha:false,notas:o.notas,animales:an});
     if(pr&&antes){r.precioDe=pr.id;r.veces=veces;r.antes=true;if(!r.costo)r.costo=Math.round(ds*an.length*veces*pml(pr))}
     else if(pr){r.prod=pr.id;r.ml=Math.round(ds*an.length*10)/10;if(!r.costo)r.costo=Math.round(r.ml*pml(pr))}
-    D.aplicaciones.push(r);if(r.proxima)after=()=>fAlarma(r);
+    if(!e)D.aplicaciones.push(r);if(r.proxima&&r.proxima!==proxAntes)after=()=>fAlarma(r);
   });
-  if(!aid)f.dataset.redraw='checks';
+  if(!aid&&!e)f.dataset.redraw='checks';if(e)f.dataset.auto=pe;
   const calc=()=>{const pid=f.prod?.value,pr=pid?D.productos.find(x=>x.id===pid):null,el=f.querySelector('#calc');f.querySelector('#antesBox')?.classList.toggle('hidden',!pr);if(!pr){el.textContent='';return}
     const antes=!!f.antes?.checked,veces=antes?Math.max(1,n(f.veces.value)||1):1;f.querySelector('#vecesBox').classList.toggle('hidden',!antes);
-    const nA=aid?1:f.querySelectorAll('input[name="an"]:checked').length;const ds=dec(f.dosis.value),ml=Math.round(ds*nA*veces*10)/10,q=quedan(pr);
+    const nA=aid&&!e?1:f.querySelectorAll('input[name="an"]:checked').length;const ds=dec(f.dosis.value),ml=Math.round(ds*nA*veces*10)/10,q=quedan(pr)+(e&&e.prod===pid?(e.ml||0):0);
     if(f.dataset.auto!==pid){f.producto.value=pr.nombre;if(TIPOS_SALUD.some(t=>t[0]===pr.tipo))f.tipo.value=pr.tipo;if(pr.dosis&&!dec(f.dosis.value))f.dosis.value=fmt1(pr.dosis);f.dataset.auto=pid;return calc()}
     if(!ds){el.textContent='₡'+fmt1(pml(pr))+' por ml. Poné la dosis por animal.';f.costo.value='';return}
     const c=Math.round(ml*pml(pr));f.costo.value=miles(c);
@@ -434,25 +448,28 @@ function fAlarma(r){
   box.innerHTML=`<div class="sheet"><form><h3>Próxima revisión</h3><p><b>${fec(r.proxima)}</b> · ${esc(apHato(r)?.nombre||'')}</p><p class="note">Se abre Google Calendar con el evento ya escrito para las 7:00 a. m. Revisá que tenga la notificación activada y tocá <b>Guardar</b>.</p><div class="end"><button type="button" class="btn ghost" data-close>Ahora no</button><a class="btn b-oli" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="${gcal(r)}" target="_blank" rel="noopener" data-close>Poner alarma</a></div></form></div>`;
   box.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>setTimeout(()=>box.innerHTML='',50)));
 }
-function fGasto(hid){
-  const ho=hatosAbiertos();if(!ho.length)return alertSheet('Primero creá un hato en una finca.');
-  const f=sheet('Gasto general',`${sel('Hato','hato',ho,hid||ho[0][0])}<div class="two">${fld('Fecha','fecha','date',today())}${sel('Tipo','tipo',[['Alimentación','Alimentación'],['Sal/Minerales','Sal/Minerales'],['Transporte','Transporte'],['Otro','Otro']],'Alimentación')}</div>
-  ${fld('Detalle','notas','text','','placeholder="Ej.: sacos de concentrado"')}
-  <div class="two">${fld('Cantidad','cantidad','text','','inputmode="decimal" autocomplete="off"')}${fld('Precio unitario (₡)','unitario','text','',mon)}</div>
-  ${fld('Total (₡) *','monto','text','',mon)}<p class="note">Si ponés cantidad y precio unitario, el total se calcula solo.</p>`,o=>{
+function fGasto(hid,gid){
+  const e=gid?D.gastos.find(x=>x.id===gid):null;
+  let ho=hatosAbiertos();if(e&&!ho.some(h=>h[0]===e.hato)&&hato(e.hato))ho=[[e.hato,hato(e.hato).nombre+' · '+finca(hato(e.hato).finca).nombre],...ho];
+  if(!ho.length)return alertSheet('Primero creá un hato en una finca.');
+  const f=sheet(e?'Editar gasto':'Gasto general',`${sel('Hato','hato',ho,e?.hato||hid||ho[0][0])}<div class="two">${fld('Fecha','fecha','date',e?.fecha||today())}${sel('Tipo','tipo',[['Alimentación','Alimentación'],['Sal/Minerales','Sal/Minerales'],['Transporte','Transporte'],['Otro','Otro']],e?.tipo||'Alimentación')}</div>
+  ${fld('Detalle','notas','text',e?.notas||'','placeholder="Ej.: sacos de concentrado"')}
+  <div class="two">${fld('Cantidad','cantidad','text',e?.cantidad?fmt1(e.cantidad):'','inputmode="decimal" autocomplete="off"')}${fld('Precio unitario (₡)','unitario','text',e?.unitario?miles(e.unitario):'',mon)}</div>
+  ${fld('Total (₡) *','monto','text',e?.monto?miles(e.monto):'',mon)}<p class="note">Si ponés cantidad y precio unitario, el total se calcula solo.</p>${e?`<button type="button" class="btn ghost" style="color:var(--bad);width:100%;margin-bottom:12px" data-act="borrar:gastos|${e.id}">Borrar este gasto</button>`:''}`,o=>{
     const c=dec(o.cantidad),u=n(o.unitario),t=n(o.monto)||Math.round(c*u);
-    if(!t)return 'Falta el total';D.gastos.push({id:uid(),hato:o.hato,fecha:o.fecha,tipo:o.tipo,cantidad:c,unitario:u,monto:t,notas:o.notas});
+    if(!t)return 'Falta el total';const x=e||{id:uid()};Object.assign(x,{hato:o.hato,fecha:o.fecha,tipo:o.tipo,cantidad:c,unitario:u,monto:t,notas:o.notas});if(!e)D.gastos.push(x);
   });
-  f.addEventListener('input',e=>{if(e.target.name==='cantidad'||e.target.name==='unitario'){const c=dec(f.cantidad.value),u=n(f.unitario.value);if(c&&u)f.monto.value=miles(Math.round(c*u))}});
+  f.addEventListener('input',ev=>{if(ev.target.name==='cantidad'||ev.target.name==='unitario'){const c=dec(f.cantidad.value),u=n(f.unitario.value);if(c&&u)f.monto.value=miles(Math.round(c*u))}});
 }
-function fVenta(aid){
-  const act=D.animales.filter(a=>a.estado==='activo');if(!act.length)return alertSheet('No hay animales activos.');
-  sheet('Venta o muerte',`${aid?`<input type="hidden" name="animal" value="${aid}"><p class="note">Arete ${esc(animal(aid).arete)}</p>`:sel('Arete','animal',act.map(a=>[a.id,a.arete+' · '+hato(a.hato).nombre]),act[0].id)}
-  <div class="two">${sel('Tipo','tipo',[['Venta','Venta'],['Muerte','Muerte']],'Venta')}${fld('Fecha','fecha','date',today())}</div>
-  <div class="two">${fld('Precio (₡)','precio','text','',mon)}${fld('Peso en subasta (kg)','peso','text','',num)}</div>
-  <div class="two">${fld('Rebajo de subasta (₡)','rebajo','text','',mon)}${fld('Subasta, comprador o causa de muerte','quien')}</div>`,o=>{
+function fVenta(aid,vid){
+  const e=vid?D.ventas.find(x=>x.id===vid):null;if(e)aid=e.animal;
+  const act=D.animales.filter(a=>a.estado==='activo');if(!e&&!act.length)return alertSheet('No hay animales activos.');
+  sheet(e?'Editar '+(e.tipo==='Venta'?'venta':'muerte'):'Venta o muerte',`${aid?`<input type="hidden" name="animal" value="${aid}"><p class="note">Arete ${esc(animal(aid).arete)}</p>`:sel('Arete','animal',act.map(a=>[a.id,a.arete+' · '+hato(a.hato).nombre]),act[0].id)}
+  <div class="two">${sel('Tipo','tipo',[['Venta','Venta'],['Muerte','Muerte']],e?.tipo||'Venta')}${fld('Fecha','fecha','date',e?.fecha||today())}</div>
+  <div class="two">${fld('Precio (₡)','precio','text',e?.precio?miles(e.precio):'',mon)}${fld('Peso en subasta (kg)','peso','text',e?.peso||'',num)}</div>
+  <div class="two">${fld('Rebajo de subasta (₡)','rebajo','text',e?.rebajo?miles(e.rebajo):'',mon)}${fld('Subasta, comprador o causa de muerte','quien','text',e?.quien||'')}</div>${e?`<button type="button" class="btn ghost" style="color:var(--bad);width:100%;margin-bottom:12px" data-act="borrar:ventas|${e.id}">Borrar (el animal vuelve a estar activo)</button>`:''}`,o=>{
     if(o.tipo==='Venta'&&!n(o.precio))return 'Falta el precio';
-    D.ventas.push({id:uid(),animal:o.animal,tipo:o.tipo,fecha:o.fecha,precio:n(o.precio),peso:n(o.peso),rebajo:n(o.rebajo),quien:o.quien});
+    const x=e||{id:uid()};Object.assign(x,{animal:o.animal,tipo:o.tipo,fecha:o.fecha,precio:n(o.precio),peso:n(o.peso),rebajo:n(o.rebajo),quien:o.quien});if(!e)D.ventas.push(x);
     animal(o.animal).estado=o.tipo==='Venta'?'vendido':'muerto';
   });
 }
@@ -695,8 +712,8 @@ function fSalir(){
 
 function shrink(file){return new Promise(r=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,640/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);r(c.toDataURL('image/jpeg',.72))};im.src=fr.result};fr.readAsDataURL(file)})}
 
-const FORMS=['salida','prod','animal','aplic','aplic1','editar','gasto','venta','tras','valor','hato','renFinca'];
-const ACTS={salida:p=>fSalida(p),prod:p=>fProducto(p),animal:p=>fAnimal(p),aplic:p=>fAplic(p),aplic1:p=>fAplic(null,p),editar:p=>fAnimal(null,p),gasto:p=>fGasto(p),venta:p=>fVenta(p),tras:p=>fTras(p),valor:p=>fValor(p),hato:p=>fHato(p),renFinca:p=>fRen(p)};
+const FORMS=['gastoE','aplicE','ventaE','salidaE','salida','prod','animal','aplic','aplic1','editar','gasto','venta','tras','valor','hato','renFinca'];
+const ACTS={gastoE:p=>fGasto(null,p),aplicE:p=>fAplic(null,null,p),ventaE:p=>fVenta(null,p),salidaE:p=>fSalida(null,p),salida:p=>fSalida(p),prod:p=>fProducto(p),animal:p=>fAnimal(p),aplic:p=>fAplic(p),aplic1:p=>fAplic(null,p),editar:p=>fAnimal(null,p),gasto:p=>fGasto(p),venta:p=>fVenta(p),tras:p=>fTras(p),valor:p=>fValor(p),hato:p=>fHato(p),renFinca:p=>fRen(p)};
 function retomar(b){
   const t=Math.round((Date.now()-b.hora)/60000);
   box.innerHTML=`<div class="sheet"><form><h3>Tenés algo sin terminar</h3><p><b>${esc(b.titulo)}</b> · ${t<1?'hace un momento':t<60?'hace '+t+' min':'hace '+Math.round(t/60)+' h'}</p><p class="note">Lo que escribiste quedó guardado como borrador. ¿Seguimos donde ibas?</p><div class="end"><button type="button" class="btn ghost" id="bdes">Descartar</button><button type="button" class="btn b-oli" id="bsig">Seguir</button></div></form></div>`;
@@ -712,7 +729,7 @@ document.addEventListener('click',e=>{
   const t=e.target.closest('[data-tab]');if(t){tab(t.dataset.tab);return}
   const a=e.target.closest('[data-act]');if(!a)return;
   const[k,p]=a.dataset.act.split(':');actual=FORMS.includes(k)?{k,p:p||null}:null;
-  ({animal:()=>fAnimal(p),aplic:()=>fAplic(p),aplic1:()=>fAplic(null,p),editar:()=>fAnimal(null,p),hecha:()=>{const r=D.aplicaciones.find(x=>x.id===p);if(r){r.hecha=true;save();render()}},xls:()=>fExcel(p),salir:fSalir,prod:()=>fProducto(p),salida:()=>fSalida(p),delProd:()=>{D.productos=D.productos.filter(x=>x.id!==p);save();cerrarSheet();if(cur.v==='producto'){stack=[];cur={v:'bodega',p:null}}render();toast('Producto borrado')},respaldar:fRespaldar,gasto:()=>fGasto(p),venta:()=>fVenta(p),tras:()=>fTras(p),valor:()=>fValor(p),hato:()=>fHato(p),delFinca:()=>fDelFinca(p),renFinca:()=>fRen(p),cerrar:()=>fCerrar(p),
+  ({animal:()=>fAnimal(p),aplic:()=>fAplic(p),aplic1:()=>fAplic(null,p),editar:()=>fAnimal(null,p),hecha:()=>{const r=D.aplicaciones.find(x=>x.id===p);if(r){r.hecha=true;save();render()}},xls:()=>fExcel(p),gastoE:()=>fGasto(null,p),aplicE:()=>fAplic(null,null,p),ventaE:()=>fVenta(null,p),salidaE:()=>fSalida(null,p),borrar:()=>fBorrar(p),salir:fSalir,prod:()=>fProducto(p),salida:()=>fSalida(p),delProd:()=>{D.productos=D.productos.filter(x=>x.id!==p);save();cerrarSheet();if(cur.v==='producto'){stack=[];cur={v:'bodega',p:null}}render();toast('Producto borrado')},respaldar:fRespaldar,gasto:()=>fGasto(p),venta:()=>fVenta(p),tras:()=>fTras(p),valor:()=>fValor(p),hato:()=>fHato(p),delFinca:()=>fDelFinca(p),renFinca:()=>fRen(p),cerrar:()=>fCerrar(p),
     addFinca:()=>{let i=D.fincas.length+1;while(D.fincas.some(f=>f.nombre==='Finca '+i))i++;D.fincas.push({id:uid(),nombre:'Finca '+i});save();render()}})[k]?.();
 });
 document.addEventListener('input',e=>{if(e.target.dataset?.mon){const el=e.target,before=el.value.slice(0,el.selectionStart).replace(/\D/g,'').length;el.value=miles(el.value);let p=0,k=0;while(p<el.value.length&&k<before){if(/\d/.test(el.value[p]))k++;p++}try{el.setSelectionRange(p,p)}catch(_){}return}if(e.target.id==='q'){q=e.target.value.trim();document.getElementById('res').innerHTML=resHTML()}});
