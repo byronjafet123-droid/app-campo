@@ -104,6 +104,10 @@ nav button.on{color:var(--ink);box-shadow:inset 0 4px 0 var(--ocr)}
 .empty{padding:18px;text-align:center;color:var(--soft);border:2px dashed var(--line);border-radius:14px}
 .res a,.res button{text-decoration:none}
 .hidden{display:none}
+.f select#ordb{min-height:50px;border:2px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px;font-size:17px;font-weight:800;width:100%}
+.pimg{width:64px;height:64px;object-fit:cover;border-radius:10px;flex:none}
+.desc1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.f textarea{min-height:80px;resize:vertical;font-weight:700}
 .nube{font-size:13px;font-weight:800;white-space:nowrap;padding:4px 10px;border-radius:999px;color:var(--soft)}.nube:empty{display:none}.nube.ok{color:var(--ok)}.nube.error{color:var(--bad)}.nube.sinsenal{color:var(--ocr)}
 @media(max-width:420px){.nube{max-width:120px;overflow:hidden;text-overflow:ellipsis}.top .ib span{display:none}}
 .login{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}.login form{width:100%;max-width:420px}.login h1{margin-bottom:6px}
@@ -154,7 +158,7 @@ const fec=s=>{if(!s)return '';const[y,m,d]=s.split('-');return d+'/'+m+'/'+y};
 const chev='<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M9 5l7 7-7 7"/></svg>';
 const calf=`<svg viewBox="0 0 160 120" preserveAspectRatio="xMidYMid slice"><rect width="160" height="120" fill="var(--card2)"/><g fill="var(--line)"><ellipse cx="78" cy="64" rx="40" ry="22"/><rect x="48" y="76" width="9" height="30" rx="3"/><rect x="62" y="78" width="9" height="28" rx="3"/><rect x="90" y="78" width="9" height="28" rx="3"/><rect x="104" y="76" width="9" height="30" rx="3"/><path d="M112 50l20-6c8 0 12 6 12 14l-2 12c-1 4-6 6-10 4l-18-8z"/><path d="M128 44l8-10 4 3-6 10z"/><path d="M38 60c-8 2-12 10-10 20l4-1c-1-7 1-13 7-15z"/></g></svg>`;
 
-const vacio=()=>({fincas:[{id:'f1',nombre:'Finca 1'},{id:'f2',nombre:'Finca 2'}],productos:[],hatos:[],animales:[],aplicaciones:[],gastos:[],traslados:[],ventas:[],sol:false,respaldo:''});
+const vacio=()=>({fincas:[{id:'f1',nombre:'Finca 1'},{id:'f2',nombre:'Finca 2'}],productos:[],salidas:[],hatos:[],animales:[],aplicaciones:[],gastos:[],traslados:[],ventas:[],sol:false,respaldo:''});
 const idb=new Promise((res,rej)=>{const r=indexedDB.open('ganaderia',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 const idbDel=k=>idb.then(db=>new Promise((res,rej)=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').delete(k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)}));
 const save=()=>{guardarLocal();if(typeof subir==='function')subir()};
@@ -261,11 +265,26 @@ hist(){
   ${fs.map(({f,hs})=>{const c=sumar(hs.map(y=>y.c));return `<h2>${esc(f.nombre)}</h2>${hs.length?desglose(c)+`<ul class="tl" style="margin-top:10px">${hs.map(({h,c})=>`<li><button class="row" style="border:0;padding:0;min-height:0;background:none" data-go="hato:${h.id}"><div class="g"><div>${esc(h.nombre)} ${h.estado==='cerrado'?'<span class="chip c">Cerrado</span>':''}</div><div class="d">Total gastado ${col(c.inv)} · vendido ${col(c.ven)}</div></div>${signo(c.res)}</button></li>`).join('')}</ul>`:'<div class="empty">Esta finca todavía no tiene hatos</div>'}`}).join('')}`;
 },
 bodega(){
-  const act=D.productos.filter(x=>quedan(x)>0),ago=D.productos.filter(x=>quedan(x)<=0);
-  const fila=x=>{const q=quedan(x),pc=x.ml?Math.round(q/x.ml*100):0;return `<button class="row" data-act="prod:${x.id}" style="display:block"><div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline"><div class="big" style="font-size:20px">${esc(x.nombre)}</div><span class="money num">${col(x.precio)}</span></div><div class="sm">${esc(x.tipo)} · comprado ${fec(x.fecha)} · ₡${fmt1(pml(x))} por ml</div><div class="bar"><span style="width:${pc}%"></span></div><div class="sm"><b style="color:var(--ink)">Quedan ${fmt1(q)} ml</b> de ${fmt1(x.ml)} ml</div></button>`};
-  return `<h1>Bodega</h1><p class="note">Lo que se compra queda aquí. A cada hato solo se le carga lo que se le aplica.</p><div class="list" style="margin-top:14px"><button class="add" data-act="prod">+ Compra de producto</button>${act.map(fila).join('')||'<div class="empty">Todavía no hay productos en bodega</div>'}</div>
+  const ord=l=>ordenBod==='caro'?[...l].sort((a,b)=>b.precio-a.precio):ordenBod==='barato'?[...l].sort((a,b)=>a.precio-b.precio):[...l].sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));
+  const act=ord(D.productos.filter(x=>quedan(x)>0)),ago=ord(D.productos.filter(x=>quedan(x)<=0));
+  const fila=x=>{const q=quedan(x),pc=x.ml?Math.round(q/x.ml*100):0;return `<button class="row" data-go="producto:${x.id}" style="align-items:flex-start">${x.img?`<img src="${x.img}" alt="" class="pimg">`:''}<div class="g"><div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline"><div class="big" style="font-size:20px">${esc(x.nombre)}</div><span class="money num">${col(x.precio)}</span></div><div class="sm">${esc(x.tipo)} · ${fec(x.fecha)} · ₡${fmt1(pml(x))} por ml${x.dosis?' · '+fmt1(x.dosis)+' ml por animal':''}</div>${x.desc?`<div class="sm desc1">${esc(x.desc)}</div>`:''}<div class="bar"><span style="width:${pc}%"></span></div><div class="sm"><b style="color:var(--ink)">Quedan ${fmt1(q)} ml</b> de ${fmt1(x.ml)} ml</div></div></button>`};
+  const rec=(D.salidas||[]).reduce((s,x)=>s+(x.recuperado||0),0);
+  return `<h1>Bodega</h1><p class="note">Lo que se compra queda aquí. A cada hato solo se le carga lo que se le aplica.</p><div class="list" style="margin-top:14px"><button class="add" data-act="prod">+ Compra de producto</button>${D.productos.length>1?`<div class="f" style="margin:0"><label for="ordb">Ordenar por</label><select id="ordb">${[['reciente','Más recientes primero'],['caro','Precio: más caro primero'],['barato','Precio: más barato primero']].map(([v,l])=>`<option value="${v}"${ordenBod===v?' selected':''}>${l}</option>`).join('')}</select></div>`:''}${act.map(fila).join('')||'<div class="empty">Todavía no hay productos en bodega</div>'}</div>
   ${ago.length?`<h2>Agotados</h2><div class="list" style="opacity:.75">${ago.map(fila).join('')}</div>`:''}
-  ${D.productos.length?`<p class="note" style="margin-top:16px">Valor de lo que queda en bodega: <b>${col(D.productos.reduce((s,x)=>s+quedan(x)*pml(x),0))}</b></p>`:''}`;
+  ${D.productos.length?`<p class="note" style="margin-top:16px">Valor de lo que queda en bodega: <b>${col(D.productos.reduce((s,x)=>s+quedan(x)*pml(x),0))}</b>${rec?` · Te devolvieron por lo compartido: <b>${col(rec)}</b>`:''}</p>`:''}`;
+},
+producto(id){
+  const x=D.productos.find(y=>y.id===id),q=quedan(x),pc=x.ml?Math.round(q/x.ml*100):0;
+  const mov=[...D.aplicaciones.filter(r=>r.prod===id).map(r=>({f:r.fecha,c:'ap',t:'Aplicado · '+(apHato(r)?.nombre||'')+' · '+r.animales.length+' animal'+(r.animales.length>1?'es':''),s:'−'+fmt1(r.ml||0)+' ml · '+col(r.costo)})),
+    ...(D.salidas||[]).filter(r=>r.prod===id).map(r=>({f:r.fecha,c:'ve',t:r.motivo,s:'−'+fmt1(r.ml)+' ml'+(r.recuperado?' · te devolvieron '+col(r.recuperado):'')+(r.notas?' · '+r.notas:'')})),
+    {f:x.fecha,c:'',t:'Compra',s:fmt1(x.ml)+' ml · '+col(x.precio)+(x.notas?' · '+x.notas:'')}].sort((a,b)=>b.f.localeCompare(a.f));
+  return `<div class="file"><div>${x.img?`<div class="fphoto"><img src="${x.img}" alt="Foto de ${esc(x.nombre)}"></div>`:''}</div><div>
+  <h1>${esc(x.nombre)}</h1><p class="note">${esc(x.tipo)} · comprado ${fec(x.fecha)}</p>
+  <div class="bar" style="height:14px"><span style="width:${pc}%"></span></div><p style="margin:4px 0 0"><b>Quedan ${fmt1(q)} ml</b> de ${fmt1(x.ml)} ml</p>
+  <div class="acts">${q>0?`<button class="btn b-ter" data-act="salida:${id}">Sacar de bodega</button>`:''}<button class="btn ghost" data-act="prod:${id}">Editar</button></div>
+  ${x.desc?`<div class="card" style="margin-bottom:14px"><div class="sm" style="color:var(--soft)">Descripción o indicaciones</div><div style="white-space:pre-wrap">${esc(x.desc)}</div></div>`:''}
+  <dl class="dl"><dt>Precio</dt><dd class="money">${col(x.precio)}</dd><dt>Precio por ml</dt><dd>₡${fmt1(pml(x))}</dd><dt>Dosis por animal</dt><dd>${x.dosis?fmt1(x.dosis)+' ml · ₡'+miles(Math.round(x.dosis*pml(x))):'—'}</dd><dt>Usado en animales</dt><dd>${fmt1(usadoDe(id))} ml</dd><dt>Sacado de bodega</dt><dd>${fmt1(salidoDe(id))} ml</dd></dl>
+  <h2>Movimientos</h2><ul class="tl">${mov.map(m=>`<li class="${m.c}"><div class="d">${fec(m.f)}</div><div>${esc(m.t)}</div><div class="d">${esc(m.s)}</div></li>`).join('')}</ul></div></div>`;
 },
 mas(){
   return `<h1>Exportar y respaldar</h1>
@@ -274,18 +293,18 @@ mas(){
   ${D.fincas.map(f=>{const hs=hatosDe(f.id);return hs.length?`<h2 style="font-size:19px;margin:16px 0 8px">${esc(f.nombre)}</h2><div class="list">${hs.map(h=>`<button class="row" data-act="xls:${h.id}"><div class="g"><div class="big" style="font-size:20px">${esc(h.nombre)}</div><div class="sm">${h.estado==='cerrado'?'Cerrado el '+fec(h.cierre):'Abierto'} · ${animalesDe(h.id).length} animales</div></div><span class="chip v">Excel</span></button>`).join('')}</div>`:''}).join('')||'<div class="empty">Todavía no hay hatos</div>'}</div>
   <div class="card"><h2 style="margin-top:0">Respaldar</h2><p class="note">Crea un archivo con todo, fotos incluidas. Guardalo en tu Drive más o menos una vez al mes. Último respaldo: <b>${D.respaldo?fec(D.respaldo):'todavía no se ha hecho'}</b>.</p><button class="btn b-ocr" data-act="respaldar">Respaldar ahora</button></div>
   <div class="card"><h2 style="margin-top:0">Recuperar un respaldo</h2><p class="note">Carga un archivo de respaldo en este aparato. Sirve si cambiás de teléfono o para ver todo en la computadora. <b>Reemplaza</b> lo que haya en este aparato.</p><label class="btn ghost" style="display:inline-flex;align-items:center;cursor:pointer" for="rec">Escoger archivo de respaldo</label><input id="rec" class="hidden" type="file" accept=".json,.txt,application/json,text/plain"></div>
-  <div class="card"><h2 style="margin-top:0">Nube y datos</h2>${nube.uid?`<p class="note">Todo se guarda solo en la nube con la cuenta <b>${esc(nube.email||'')}</b>, y también queda una copia en este aparato para cuando no hay señal.</p><p class="note">Estado: <b>${esc(document.getElementById('nube')?.textContent||'')}</b></p>`:`<p class="note">${nube.estado==='sinsenal'?'Sin conexión con la nube por ahora. Lo que anotes queda en este aparato y se sube cuando haya señal y entres con tu cuenta.':'Conectando con la nube…'}</p>`}<p class="note">${D.animales.length} animales · ${D.hatos.length} hatos · ${D.fincas.length} fincas · ${(D.productos||[]).length} productos</p><p class="note">Versión de la app: 8</p>${nube.uid?'<button class="btn ghost" data-act="salir">Cerrar sesión</button>':''}</div></div></div>`;
+  <div class="card"><h2 style="margin-top:0">Nube y datos</h2>${nube.uid?`<p class="note">Todo se guarda solo en la nube con la cuenta <b>${esc(nube.email||'')}</b>, y también queda una copia en este aparato para cuando no hay señal.</p><p class="note">Estado: <b>${esc(document.getElementById('nube')?.textContent||'')}</b></p>`:`<p class="note">${nube.estado==='sinsenal'?'Sin conexión con la nube por ahora. Lo que anotes queda en este aparato y se sube cuando haya señal y entres con tu cuenta.':'Conectando con la nube…'}</p>`}<p class="note">${D.animales.length} animales · ${D.hatos.length} hatos · ${D.fincas.length} fincas · ${(D.productos||[]).length} productos</p><p class="note">Versión de la app: 9</p>${nube.uid?'<button class="btn ghost" data-act="salir">Cerrar sesión</button>':''}</div></div></div>`;
 }};
-const titles={inicio:'Inicio',fincas:'Fincas',finca:'Finca',hato:'Hato',animal:'Animal',mas:'Exportar',hist:'Histórico',bodega:'Bodega'};
+const titles={inicio:'Inicio',fincas:'Fincas',finca:'Finca',hato:'Hato',animal:'Animal',mas:'Exportar',hist:'Histórico',bodega:'Bodega',producto:'Producto'};
 
 function render(){
   document.documentElement.classList.toggle('sol',!!D.sol);
   document.getElementById('sol').querySelector('span').textContent=D.sol?'Modo noche':'Modo sol';
-  if(cur.p&&!({finca,hato,animal}[cur.v]?.(cur.p)))cur={v:'inicio',p:null},stack=[];
+  if(cur.p&&!({finca,hato,animal,producto:i=>D.productos.find(y=>y.id===i)}[cur.v]?.(cur.p)))cur={v:'inicio',p:null},stack=[];
   document.getElementById('main').innerHTML=V[cur.v](cur.p);
   document.getElementById('ttl').textContent=cur.v==='finca'?finca(cur.p).nombre:titles[cur.v];
   document.getElementById('back').classList.toggle('hidden',!stack.length);
-  const t={inicio:'inicio',fincas:'fincas',finca:'fincas',hato:'fincas',animal:'fincas',mas:'mas',hist:'hist',bodega:'bodega'}[cur.v];
+  const t={inicio:'inicio',fincas:'fincas',finca:'fincas',hato:'fincas',animal:'fincas',mas:'mas',hist:'hist',bodega:'bodega',producto:'bodega'}[cur.v];
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
 }
 
@@ -335,22 +354,43 @@ function fAnimal(hid,eid){
   });
 }
 const usadoDe=pid=>D.aplicaciones.filter(r=>r.prod===pid).reduce((s,r)=>s+(r.ml||0),0);
-const quedan=pr=>Math.max(0,Math.round((pr.ml-usadoDe(pr.id))*10)/10);
+const salidoDe=pid=>(D.salidas||[]).filter(x=>x.prod===pid).reduce((s,x)=>s+(x.ml||0),0);
+const quedan=pr=>Math.max(0,Math.round((pr.ml-usadoDe(pr.id)-salidoDe(pr.id))*10)/10);
 const pml=pr=>pr.ml?pr.precio/pr.ml:0;
 const fmt1=x=>(Math.round(x*10)/10).toString().replace('.',',');
 const TIPOS_PROD=['Vitamina','Desparasitante','Baño contra plagas','Vacuna','Antibiótico','Medicamento','Otro'].map(x=>[x,x]);
 function fProducto(pid){
-  const e=pid?D.productos.find(x=>x.id===pid):null,usado=e?usadoDe(e.id):0;
+  const e=pid?D.productos.find(x=>x.id===pid):null,usado=e?usadoDe(e.id)+salidoDe(e.id):0;
   sheet(e?'Editar '+esc(e.nombre):'Compra de producto',`${fld('Producto *','nombre','text',e?.nombre||'','autocomplete="off" placeholder="Ej.: Alcamés B12"')}
   <div class="two">${sel('Tipo','tipo',TIPOS_PROD,e?.tipo||'Vitamina')}${fld('Fecha de compra','fecha','date',e?.fecha||today())}</div>
   <div class="two">${fld('Presentación (ml) *','ml','text',e?.ml||'','inputmode="decimal" autocomplete="off"')}${fld('Precio (₡) *','precio','text',e?.precio?miles(e.precio):'',mon)}</div>
-  <p class="note" id="pml">${e?'₡'+fmt1(pml(e))+' por ml':'La app saca el precio por ml.'}</p>${fld('Dónde se compró o notas','notas','text',e?.notas||'')}
-  ${e?(usado?`<p class="note">Ya se usaron ${fmt1(usado)} ml en aplicaciones, por eso no se puede borrar.</p>`:`<button type="button" class="btn ghost" style="color:var(--bad);margin-bottom:12px" data-act="delProd:${e.id}">Borrar este producto</button>`):''}`,o=>{
+  <p class="note" id="pml">${e?'₡'+fmt1(pml(e))+' por ml':'La app saca el precio por ml.'}</p>
+  <div class="two">${fld('Dosis por animal (ml)','dosis','text',e?.dosis||'','inputmode="decimal" autocomplete="off"')}${fld('Viene para (dosis)','ndosis','text','','inputmode="numeric" autocomplete="off" placeholder="Opcional"')}</div>
+  <p class="note">Si la etiqueta dice "100 ml para 50 dosis", poné 50 en "Viene para" y la app calcula 2 ml por animal.</p>
+  <div class="f"><label for="i-desc">Descripción o indicaciones del veterinario</label><textarea id="i-desc" name="desc" rows="3">${esc(e?.desc||'')}</textarea></div>
+  ${fld('Dónde se compró','notas','text',e?.notas||'')}
+  <div class="f"><label for="i-foto">${e?.img?'Cambiar foto (opcional)':'Foto del producto (opcional)'}</label>${e?.img?`<img src="${e.img}" alt="" style="max-width:140px;border-radius:10px;margin-bottom:6px">`:''}<input id="i-foto" name="foto" type="file" accept="image/*" data-shrink="1"><input type="hidden" name="fotoData" value=""><div class="note" id="fotoOk"></div></div>
+  ${e?(usado?`<p class="note">Ya se usaron o sacaron ${fmt1(usado)} ml, por eso no se puede borrar.</p>`:`<button type="button" class="btn ghost" style="color:var(--bad);margin-bottom:12px" data-act="delProd:${e.id}">Borrar este producto</button>`):''}`,(o,f)=>{
+    if(f.dataset.cargando)return 'Esperá un momento, la foto se está preparando';
     const ml=dec(o.ml),pr=n(o.precio);if(!o.nombre.trim())return 'Falta el nombre del producto';if(!ml)return 'Falta la presentación en ml';if(!pr)return 'Falta el precio';
-    if(e&&ml<usado)return 'Ya se usaron '+fmt1(usado)+' ml; la presentación no puede ser menor';
-    const x=e||{id:uid()};Object.assign(x,{nombre:o.nombre.trim(),tipo:o.tipo,fecha:o.fecha,ml,precio:pr,notas:o.notas});if(!e)D.productos.push(x);
+    if(e&&ml<usado)return 'Ya se usaron o sacaron '+fmt1(usado)+' ml; la presentación no puede ser menor';
+    const x=e||{id:uid()};Object.assign(x,{nombre:o.nombre.trim(),tipo:o.tipo,fecha:o.fecha,ml,precio:pr,dosis:dec(o.dosis),desc:o.desc.trim(),notas:o.notas});if(o.fotoData)x.img=o.fotoData;if(!e)D.productos.push(x);
   });
-  const f=box.querySelector('form');f.addEventListener('input',()=>{const ml=dec(f.ml.value),pr=n(f.precio.value);f.querySelector('#pml').textContent=ml&&pr?'₡'+fmt1(pr/ml)+' por ml':'La app saca el precio por ml.'});
+  const f=box.querySelector('form');
+  f.addEventListener('input',e2=>{const ml=dec(f.ml.value),pr=n(f.precio.value);f.querySelector('#pml').textContent=ml&&pr?'₡'+fmt1(pr/ml)+' por ml':'La app saca el precio por ml.';
+    if((e2.target.name==='ndosis'||e2.target.name==='ml')&&dec(f.ndosis.value)&&ml)f.dosis.value=fmt1(ml/dec(f.ndosis.value))});
+}
+let ordenBod='reciente';try{ordenBod=localStorage.getItem('ordenBodega')||'reciente'}catch(e){}
+const MOTIVOS_SAL=['Se le dio a otra persona (compartido)','Se venció','Se botó o se dañó','Otro'].map(x=>[x,x]);
+function fSalida(pid){
+  const pr=D.productos.find(x=>x.id===pid),q=quedan(pr);
+  sheet('Sacar de bodega · '+esc(pr.nombre),`<p class="note">Quedan <b>${fmt1(q)} ml</b>. Esto no se le carga a ningún hato.</p>
+  <div class="two">${fld('Ml que salen *','ml','text','','inputmode="decimal" autocomplete="off"')}${fld('Fecha','fecha','date',today())}</div>
+  ${sel('Motivo','motivo',MOTIVOS_SAL,MOTIVOS_SAL[0][0])}
+  ${fld('Lo que te devolvieron o pagaron (₡)','recuperado','text','',mon)}${fld('Notas','notas','text','','placeholder="Ej.: a don Juan, la mitad de la vacuna"')}`,o=>{
+    const ml=dec(o.ml);if(!ml)return 'Poné cuántos ml salen';if(ml>q+0.01)return 'Solo quedan '+fmt1(q)+' ml';
+    D.salidas.push({id:uid(),prod:pid,fecha:o.fecha,ml,motivo:o.motivo,recuperado:n(o.recuperado),notas:o.notas});
+  },'Sacar');
 }
 const TIPOS_SALUD=['Revisión general','Vacuna','Desparasitante','Baño contra plagas','Vitamina','Antibiótico','Medicamento','Otro'].map(x=>[x,x]);
 function fAplic(hid,aid){
@@ -371,8 +411,8 @@ function fAplic(hid,aid){
   });
   if(!aid)f.dataset.redraw='checks';
   const calc=()=>{const pid=f.prod?.value,pr=pid?D.productos.find(x=>x.id===pid):null,el=f.querySelector('#calc');if(!pr){el.textContent='';return}
-    const nA=aid?1:f.querySelectorAll('input[name="an"]:checked').length,ds=dec(f.dosis.value),ml=Math.round(ds*nA*10)/10,q=quedan(pr);
-    if(f.dataset.auto!==pid){f.producto.value=pr.nombre;if(TIPOS_SALUD.some(t=>t[0]===pr.tipo))f.tipo.value=pr.tipo;f.dataset.auto=pid}
+    const nA=aid?1:f.querySelectorAll('input[name="an"]:checked').length;const ds=dec(f.dosis.value),ml=Math.round(ds*nA*10)/10,q=quedan(pr);
+    if(f.dataset.auto!==pid){f.producto.value=pr.nombre;if(TIPOS_SALUD.some(t=>t[0]===pr.tipo))f.tipo.value=pr.tipo;if(pr.dosis&&!dec(f.dosis.value))f.dosis.value=fmt1(pr.dosis);f.dataset.auto=pid;return calc()}
     if(!ds){el.textContent='₡'+fmt1(pml(pr))+' por ml. Poné la dosis por animal.';f.costo.value='';return}
     const c=Math.round(ml*pml(pr));f.costo.value=miles(c);
     el.innerHTML=`${fmt1(ds)} ml × ${nA} animal${nA>1?'es':''} = <b>${fmt1(ml)} ml</b> · ₡${miles(Math.round(ds*pml(pr)))} por animal · total <b>${col(c)}</b>`+(ml>q?`<br><span style="color:var(--bad)">El frasco solo tiene ${fmt1(q)} ml. Si abriste otro, anotalo en Bodega.</span>`:` · quedarán ${fmt1(q-ml)} ml`);};
@@ -545,7 +585,7 @@ function fRecuperar(file){actual=null;
     if(!d)return alertSheet('Ese archivo no es un respaldo de la app de campo.');
     const k=x=>Array.isArray(d[x])?d[x].length:0;
     sheet('Recuperar respaldo',`<p>Respaldo del <b>${fec(r.fecha)}</b>: ${k('fincas')} fincas, ${k('hatos')} hatos, ${k('animales')} animales.</p><p class="err">Esto reemplaza todo lo que hay ahora en este aparato y en la nube (${D.fincas.length} fincas, ${D.hatos.length} hatos, ${D.animales.length} animales).</p>`,()=>{
-      const sol=D.sol;D=Object.assign({fincas:[],hatos:[],animales:[],aplicaciones:[],gastos:[],traslados:[],ventas:[],sol:false,respaldo:''},d);D.sol=sol;stack=[];cur={v:'inicio',p:null};
+      const sol=D.sol;D=Object.assign({fincas:[],hatos:[],animales:[],aplicaciones:[],gastos:[],traslados:[],ventas:[],productos:[],salidas:[],sol:false,respaldo:''},d);D.sol=sol;stack=[];cur={v:'inicio',p:null};
     },'Sí, recuperar');
     box.querySelector('form button.b-oli').classList.replace('b-oli','b-ter');
   };
@@ -556,7 +596,7 @@ function fRecuperar(file){actual=null;
 /* ---------- Nube (Firebase: Firestore + correo y contraseña) ---------- */
 const FB={apiKey:"AIzaSyCQTtQdaFf2RkTPBXmV2ek3lWQG7J16Pgg",authDomain:"ganaderia-app-1be58.firebaseapp.com",projectId:"ganaderia-app-1be58",storageBucket:"ganaderia-app-1be58.firebasestorage.app",messagingSenderId:"849019260463",appId:"1:849019260463:web:8c3efc612843265b4cc0da"};
 const FBV='10.14.1';
-const COLS=['fincas','hatos','animales','aplicaciones','gastos','traslados','ventas','productos'];
+const COLS=['fincas','hatos','animales','aplicaciones','gastos','traslados','ventas','productos','salidas'];
 const nube={estado:'',db:null,uid:null,email:'',listo:false,enviado:new Map(),conf:new Set(),fotos:new Map(),t:0,t2:0,unsubs:[],pendRender:false};
 const hsh=s=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return (b>>>0).toString(36)+(a>>>0).toString(36)};
 const limpio=r=>{const o={...r};delete o.foto;return JSON.parse(JSON.stringify(o))};
@@ -651,8 +691,8 @@ function fSalir(){
 
 function shrink(file){return new Promise(r=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,640/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);r(c.toDataURL('image/jpeg',.72))};im.src=fr.result};fr.readAsDataURL(file)})}
 
-const FORMS=['prod','animal','aplic','aplic1','editar','gasto','venta','tras','valor','hato','renFinca'];
-const ACTS={prod:p=>fProducto(p),animal:p=>fAnimal(p),aplic:p=>fAplic(p),aplic1:p=>fAplic(null,p),editar:p=>fAnimal(null,p),gasto:p=>fGasto(p),venta:p=>fVenta(p),tras:p=>fTras(p),valor:p=>fValor(p),hato:p=>fHato(p),renFinca:p=>fRen(p)};
+const FORMS=['salida','prod','animal','aplic','aplic1','editar','gasto','venta','tras','valor','hato','renFinca'];
+const ACTS={salida:p=>fSalida(p),prod:p=>fProducto(p),animal:p=>fAnimal(p),aplic:p=>fAplic(p),aplic1:p=>fAplic(null,p),editar:p=>fAnimal(null,p),gasto:p=>fGasto(p),venta:p=>fVenta(p),tras:p=>fTras(p),valor:p=>fValor(p),hato:p=>fHato(p),renFinca:p=>fRen(p)};
 function retomar(b){
   const t=Math.round((Date.now()-b.hora)/60000);
   box.innerHTML=`<div class="sheet"><form><h3>Tenés algo sin terminar</h3><p><b>${esc(b.titulo)}</b> · ${t<1?'hace un momento':t<60?'hace '+t+' min':'hace '+Math.round(t/60)+' h'}</p><p class="note">Lo que escribiste quedó guardado como borrador. ¿Seguimos donde ibas?</p><div class="end"><button type="button" class="btn ghost" id="bdes">Descartar</button><button type="button" class="btn b-oli" id="bsig">Seguir</button></div></form></div>`;
@@ -668,11 +708,11 @@ document.addEventListener('click',e=>{
   const t=e.target.closest('[data-tab]');if(t){tab(t.dataset.tab);return}
   const a=e.target.closest('[data-act]');if(!a)return;
   const[k,p]=a.dataset.act.split(':');actual=FORMS.includes(k)?{k,p:p||null}:null;
-  ({animal:()=>fAnimal(p),aplic:()=>fAplic(p),aplic1:()=>fAplic(null,p),editar:()=>fAnimal(null,p),hecha:()=>{const r=D.aplicaciones.find(x=>x.id===p);if(r){r.hecha=true;save();render()}},xls:()=>fExcel(p),salir:fSalir,prod:()=>fProducto(p),delProd:()=>{D.productos=D.productos.filter(x=>x.id!==p);save();cerrarSheet();render();toast('Producto borrado')},respaldar:fRespaldar,gasto:()=>fGasto(p),venta:()=>fVenta(p),tras:()=>fTras(p),valor:()=>fValor(p),hato:()=>fHato(p),delFinca:()=>fDelFinca(p),renFinca:()=>fRen(p),cerrar:()=>fCerrar(p),
+  ({animal:()=>fAnimal(p),aplic:()=>fAplic(p),aplic1:()=>fAplic(null,p),editar:()=>fAnimal(null,p),hecha:()=>{const r=D.aplicaciones.find(x=>x.id===p);if(r){r.hecha=true;save();render()}},xls:()=>fExcel(p),salir:fSalir,prod:()=>fProducto(p),salida:()=>fSalida(p),delProd:()=>{D.productos=D.productos.filter(x=>x.id!==p);save();cerrarSheet();if(cur.v==='producto'){stack=[];cur={v:'bodega',p:null}}render();toast('Producto borrado')},respaldar:fRespaldar,gasto:()=>fGasto(p),venta:()=>fVenta(p),tras:()=>fTras(p),valor:()=>fValor(p),hato:()=>fHato(p),delFinca:()=>fDelFinca(p),renFinca:()=>fRen(p),cerrar:()=>fCerrar(p),
     addFinca:()=>{let i=D.fincas.length+1;while(D.fincas.some(f=>f.nombre==='Finca '+i))i++;D.fincas.push({id:uid(),nombre:'Finca '+i});save();render()}})[k]?.();
 });
 document.addEventListener('input',e=>{if(e.target.dataset?.mon){const el=e.target,before=el.value.slice(0,el.selectionStart).replace(/\D/g,'').length;el.value=miles(el.value);let p=0,k=0;while(p<el.value.length&&k<before){if(/\d/.test(el.value[p]))k++;p++}try{el.setSelectionRange(p,p)}catch(_){}return}if(e.target.id==='q'){q=e.target.value.trim();document.getElementById('res').innerHTML=resHTML()}});
-document.addEventListener('change',e=>{if(e.target.dataset?.shrink&&e.target.files[0]){const f=e.target.form;f.dataset.cargando='1';f.querySelector('#fotoOk').textContent='Preparando foto…';shrink(e.target.files[0]).then(u=>{f.fotoData.value=u;delete f.dataset.cargando;f.querySelector('#fotoOk').textContent='Foto lista ✓';if(actual)guardarBorrador(f,1)});return}if(e.target.id==='rec'){const f=e.target.files[0];e.target.value='';if(f)fRecuperar(f);return}const id=e.target.dataset?.foto;if(id&&e.target.files[0])shrink(e.target.files[0]).then(u=>{animal(id).foto=u;save();render()})});
+document.addEventListener('change',e=>{if(e.target.id==='ordb'){ordenBod=e.target.value;try{localStorage.setItem('ordenBodega',ordenBod)}catch(_){}render();return}if(e.target.dataset?.shrink&&e.target.files[0]){const f=e.target.form;f.dataset.cargando='1';f.querySelector('#fotoOk').textContent='Preparando foto…';shrink(e.target.files[0]).then(u=>{f.fotoData.value=u;delete f.dataset.cargando;f.querySelector('#fotoOk').textContent='Foto lista ✓';if(actual)guardarBorrador(f,1)});return}if(e.target.id==='rec'){const f=e.target.files[0];e.target.value='';if(f)fRecuperar(f);return}const id=e.target.dataset?.foto;if(id&&e.target.files[0])shrink(e.target.files[0]).then(u=>{animal(id).foto=u;save();render()})});
 document.getElementById('back').onclick=()=>{cur=stack.pop()||{v:'inicio',p:null};render();scrollTo(0,0)};
 document.getElementById('sol').onclick=()=>{D.sol=!D.sol;save();render()};
 (async()=>{
@@ -682,7 +722,7 @@ document.getElementById('sol').onclick=()=>{D.sol=!D.sol;save();render()};
   let bor=null;try{bor=await idbGet('borrador')}catch(e){}
   if(!leyo){bloqueado=true;D=vacio();render();box.innerHTML=`<div class="sheet"><form><h3>No se pudieron leer los datos</h3><p>El teléfono no dejó leer lo guardado. <b>No se borró nada.</b></p><p class="note">Cerrá la app por completo y volvé a abrirla. Mientras tanto no anotes nada.</p></form></div>`;initNube();return}
   if(!D||!D.fincas){D=vacio();save()}
-  for(const k of ['hatos','animales','aplicaciones','gastos','traslados','ventas','productos'])if(!Array.isArray(D[k]))D[k]=[];
+  for(const k of ['hatos','animales','aplicaciones','gastos','traslados','ventas','productos','salidas'])if(!Array.isArray(D[k]))D[k]=[];
   try{persistente=await navigator.storage?.persist?.()||await navigator.storage?.persisted?.()||false}catch(e){}
   render();
   if(bor&&bor.act&&ACTS[bor.act.k])retomar(bor);
